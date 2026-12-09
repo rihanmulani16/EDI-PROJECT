@@ -30,7 +30,7 @@ export default function RingQueue() {
   return (
     <div>
       <div className="flex items-baseline gap-4 mb-1">
-        <h1 className="font-news text-2xl">Ring queue</h1>
+        <h1 className="font-news text-2xl glow-text">Ring queue</h1>
         <span className="text-sm text-ink-soft">
           Suspicious cross-bank mule rings, ranked by cross-institution risk. {data?.total ?? 0} open.
         </span>
@@ -80,7 +80,7 @@ export default function RingQueue() {
         )}
       </div>
 
-      <div className="data-surface" style={{ overflowX: "auto" }}>
+      <div className="data-surface tilt bracketed" style={{ overflowX: "auto" }}>
         <table className="queue-table" data-testid="ring-queue-table">
           <thead>
             <tr>

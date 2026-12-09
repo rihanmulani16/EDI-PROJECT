@@ -83,7 +83,8 @@ export default function TransactionGraph({ members, edges, evidenceTokens, heigh
           selector: "node:selected",
           style: {
             "border-width": 3,
-            "border-color": COLORS.ink,
+            "border-color": COLORS.neon,
+            "text-outline-width": 3,
           },
         },
         {
@@ -110,8 +111,8 @@ export default function TransactionGraph({ members, edges, evidenceTokens, heigh
           selector: "edge:selected",
           style: {
             width: 4,
-            "line-color": COLORS.ink,
-            "target-arrow-color": COLORS.ink,
+            "line-color": COLORS.neon,
+            "target-arrow-color": COLORS.neon,
             opacity: 1,
           },
         },

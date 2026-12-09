@@ -33,7 +33,7 @@ export default function EvidencePanel({
   const { highlightedReasonId, setReason, requestGraphFocus, setEdge, selectedEdgeId } = useConsoleStore();
 
   return (
-    <div className="data-surface p-4">
+    <div className="data-surface tilt p-4">
       <h3 className="text-sm font-medium mb-1">Why this ring was scored</h3>
       <p className="text-xs text-ink-soft mb-3">
         Reason types ranked by weight. Every number below comes from a cited evidence record — select one to focus the

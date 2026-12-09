@@ -36,7 +36,7 @@ export default function DecisionBar({ ring, onRecorded }: { ring: Ring; onRecord
   const valid = reason.trim().length >= 10;
 
   return (
-    <div className="data-surface p-4" data-testid="decision-bar">
+    <div className="data-surface tilt bracketed p-4" data-testid="decision-bar">
       <h3 className="text-sm font-medium">Decision</h3>
       <p className="text-xs text-ink-soft mb-3">
         Model recommendation: <strong className="tnum">{ring.recommended_action.replaceAll("_", " ")}</strong>. The

@@ -46,7 +46,7 @@ export default function SimulatePage() {
 
   return (
     <div>
-      <h1 className="font-news text-2xl">Simulate</h1>
+      <h1 className="font-news text-2xl glow-text">Simulate</h1>
       <p className="text-sm text-ink-soft mb-4">
         Evaluator console. Both sections require role <code>evaluator</code> and a valid X-Evaluator-Token — the API
         rejects everything else with 403.

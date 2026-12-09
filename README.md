@@ -11,6 +11,18 @@ auto-blocks).
 
 ---
 
+## Objectives → implementation map
+
+| # | Objective | Where it lives | Verified by |
+| --- | --- | --- | --- |
+| 1 | Privacy-preserving fraud detection for UPI | ECDH-PSI tokens + amount buckets (`ml/ring_discovery/psi_linkage.py`), Bank Lens redaction (`api/app/routes/rings.py`), no raw PII in contract/API/console | `test_psi_linkage_no_raw_pii`, `test_lens_privacy_redaction` |
+| 2 | Cross-bank mule account detection | Flow-pattern ring discovery + Louvain subdivision (`ml/ring_discovery/discovery.py`), 32 real rings recovered in the exported run | `test_ring_discovery_recall`, `data/processed/metrics.json` |
+| 3 | Digital Twin of multiple banks | 4-bank synthetic UPI twin (SBI/HDFC/ICICI/PNB, Dirichlet α=0.5, planted rings, cross-bank device fingerprints) with IBM AML/PaySim/IEEE-CIS loaders (`ml/data_prep/`) | `ml/tests`, export provenance |
+| 4 | Local GNN training without sharing raw data | PrivateGraphSAGE / PrivateGATv2 with LayerNorm (`ml/models/gnn.py`), per-bank training on local graphs only (`ml/federation/client.py`) | `ml/tests` (41) |
+| 5 | Collaborative learning via Federated Learning | Flower-style in-process FedAvg / Krum / MultiKrum / FedTrimmedAvg (`ml/federation/server.py`) + three-arm evaluation | poisoning + three-arm metrics |
+| 6 | Secure model updates with Differential Privacy | Two-Tier Opacus DP: head DP-SGD + encoder delta clip/RDP accounting, ε ∈ {1,2,4,8,∞} (`ml/models/dp_engine.py`) | `test_opacus_layernorm_dp_step`, privacy sweep |
+| 7 | Explainable predictions via XAI | GNNExplainer + SHAP → 9 ReasonTypes → zero-hallucination narrative validator + FAISS RAG 220 cases (`ml/explainability/`, `api/app/routes/accounts.py`) | `test_validator_rejects_uncited_numbers`, `/api/rings/{id}` evidence |
+
 ## Repository map
 
 | Path | What it is |

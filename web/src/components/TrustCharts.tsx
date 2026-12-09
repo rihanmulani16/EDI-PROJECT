@@ -14,7 +14,7 @@ function useSvg(width: number, height: number) {
 
 function ChartFrame({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
-    <div className="data-surface p-4">
+    <div className="data-surface tilt p-4">
       <h3 className="text-sm font-medium">{title}</h3>
       <p className="text-xs text-ink-soft mb-2">{note}</p>
       {children}

@@ -88,7 +88,7 @@ export default function RingCaseView() {
   return (
     <div>
       {/* Top strip — one line of orientation */}
-      <div className="data-surface p-4 flex flex-wrap items-center gap-5">
+      <div className="data-surface tilt bracketed p-4 flex flex-wrap items-center gap-5">
         <div>
           <div className="text-xs text-ink-soft mono-token">{ring.ring_id}</div>
           <h1 className="font-news text-xl">
@@ -178,7 +178,7 @@ export default function RingCaseView() {
       </div>
 
       {/* Member table — keyboard-accessible selection */}
-      <div className="data-surface mt-4" style={{ overflowX: "auto" }}>
+      <div className="data-surface tilt mt-4" style={{ overflowX: "auto" }}>
         <table className="queue-table" data-testid="member-table">
           <thead>
             <tr>

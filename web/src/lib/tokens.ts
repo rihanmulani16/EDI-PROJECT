@@ -1,20 +1,22 @@
-/** Hex mirror of tokens.css for canvas renderers (cytoscape, d3). */
+/** Hex mirror of tokens.css for canvas renderers (cytoscape, d3, fx layer). */
 export const COLORS = {
-  paper: "#EDF0F4",
-  surface: "#FAFBFC",
-  ink: "#16202E",
-  inkSoft: "#5A6677",
-  rule: "#CDD4DE",
-  alert: "#C4234F",
-  caution: "#C77B12",
-  safe: "#2F7D6B",
+  paper: "#06090F",
+  surface: "#0B111B",
+  surface2: "#101827",
+  ink: "#E4F0FF",
+  inkSoft: "#7C8DB0",
+  rule: "#1C2A40",
+  alert: "#FF2E63",
+  caution: "#FFB020",
+  safe: "#00FF9C",
+  neon: "#00E0FF",
   banks: {
-    A: "#2F6FB0",
-    B: "#7A5BB5",
-    C: "#1F8A8A",
-    D: "#B5833A",
-    E: "#6B7F3A",
-    F: "#8A4F6B",
+    A: "#4FA3FF",
+    B: "#B388FF",
+    C: "#00E5D0",
+    D: "#FFB454",
+    E: "#9BE15D",
+    F: "#FF6B9D",
   } as Record<string, string>,
 };
 

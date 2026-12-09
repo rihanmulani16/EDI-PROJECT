@@ -14,7 +14,7 @@ export default function CasesPage() {
 
   return (
     <div>
-      <h1 className="font-news text-2xl">Closed cases</h1>
+      <h1 className="font-news text-2xl glow-text">Closed cases</h1>
       <p className="text-sm text-ink-soft mb-3">
         220 closed investigations powering the RAG similarity index. Every card carries the decision label, outcome
         action and the analyst's full reason text.
@@ -48,7 +48,7 @@ export default function CasesPage() {
         {isLoading &&
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} h={140} />)}
         {data?.cases.map((c) => (
-          <article key={c.case_id} className="data-surface p-4" data-testid="case-card">
+          <article key={c.case_id} className="data-surface tilt p-4" data-testid="case-card">
             <div className="flex items-center gap-2">
               <span
                 className="chip"

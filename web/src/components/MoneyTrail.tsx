@@ -60,7 +60,7 @@ export default function MoneyTrail({ members, edges, width = 920, height = 320 }
       .attr("class", "flow")
       .attr("fill", "none")
       .attr("stroke", (d: RingEdge) =>
-        d.edge_id === selectedEdgeId ? COLORS.ink : d.is_suspicious ? COLORS.alert : COLORS.inkSoft,
+        d.edge_id === selectedEdgeId ? COLORS.neon : d.is_suspicious ? COLORS.alert : COLORS.inkSoft,
       )
       .attr("stroke-opacity", (d: RingEdge) => {
         const relatesToSelection =
@@ -79,7 +79,7 @@ export default function MoneyTrail({ members, edges, width = 920, height = 320 }
       .attr("aria-label", (d: RingEdge) => `${formatINR(d.amount_paise)} from ${shortToken(d.token_u)} to ${shortToken(d.token_v)}`)
       .style("cursor", "pointer")
       .on("mouseenter", function (_event: unknown, d: RingEdge) {
-        d3.select(this).attr("stroke", COLORS.ink).attr("stroke-opacity", 1);
+        d3.select(this).attr("stroke", COLORS.neon).attr("stroke-opacity", 1);
       })
       .on("mouseleave", function (_event: unknown, d: RingEdge) {
         d3.select(this)
@@ -107,7 +107,7 @@ export default function MoneyTrail({ members, edges, width = 920, height = 320 }
       .append("circle")
       .attr("r", (m: RingMember) => 6 + Math.min(8, Math.sqrt(m.in_degree + m.out_degree)))
       .attr("fill", (m: RingMember) => bankHex(m.bank_id))
-      .attr("stroke", (m: RingMember) => (m.token === selectedNodeToken ? COLORS.ink : COLORS.surface))
+      .attr("stroke", (m: RingMember) => (m.token === selectedNodeToken ? COLORS.neon : COLORS.rule))
       .attr("stroke-width", (m: RingMember) => (m.token === selectedNodeToken ? 2.5 : 1.5));
 
     nodes
@@ -147,7 +147,12 @@ export default function MoneyTrail({ members, edges, width = 920, height = 320 }
         height={height}
         role="img"
         aria-label="Money trail: directed arcs sized by transfer amount between ring accounts"
-        style={{ background: "var(--surface)", border: "var(--hairline)", borderRadius: 2 }}
+        style={{
+          background: "linear-gradient(170deg, rgba(13,20,32,0.9), rgba(8,12,20,0.9))",
+          border: "var(--hairline)",
+          borderRadius: 3,
+          boxShadow: "0 12px 34px rgba(0,0,0,0.5), inset 0 1px 0 rgba(0,224,255,0.07)",
+        }}
       />
       <div className="flex items-center gap-3 mt-2 text-xs text-ink-soft">
         <label htmlFor="time-scrubber" className="flex items-center gap-2">

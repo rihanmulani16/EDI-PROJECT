@@ -33,7 +33,7 @@ export default function TrustPage() {
 
   return (
     <div>
-      <h1 className="font-news text-2xl">Trust and evaluation</h1>
+      <h1 className="font-news text-2xl glow-text">Trust and evaluation</h1>
       <p className="text-sm text-ink-soft mb-1">
         Every number on this page comes from the exported experiment run (seeds{" "}
         {data.config.seeds.join(", ")}; generated {data.generated_at}).

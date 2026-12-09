@@ -7,7 +7,7 @@ export default function NarrativePanel({ narrative, reasons }: { narrative: Narr
   const evidenceById = new Map(reasons.flatMap((r) => r.evidence.map((e) => [e.evidence_id, e] as const)));
 
   return (
-    <div className="data-surface p-4">
+    <div className="data-surface tilt p-4">
       <div className="flex items-center gap-2 mb-2">
         <h3 className="text-sm font-medium">Grounded narrative</h3>
         <span
