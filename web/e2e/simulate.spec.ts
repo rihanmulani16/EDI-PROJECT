@@ -10,7 +10,7 @@ test("injects a labelled ring and sees it in the queue", async ({ page }) => {
   await page.getByTestId("inject-ring").click();
   await expect(page.getByTestId("sim-notice")).toContainText(/Injected ring_/);
 
-  await page.goto("/");
+  await page.goto("/rings");
   const rows = page.getByTestId("ring-row");
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText("Live-injected");

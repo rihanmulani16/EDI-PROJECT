@@ -148,10 +148,10 @@ export default function MoneyTrail({ members, edges, width = 920, height = 320 }
         role="img"
         aria-label="Money trail: directed arcs sized by transfer amount between ring accounts"
         style={{
-          background: "linear-gradient(170deg, rgba(13,20,32,0.9), rgba(8,12,20,0.9))",
+          background: "var(--surface)",
           border: "var(--hairline)",
           borderRadius: 3,
-          boxShadow: "0 12px 34px rgba(0,0,0,0.5), inset 0 1px 0 rgba(0,224,255,0.07)",
+          boxShadow: "0 10px 30px rgba(22,32,46,0.07)",
         }}
       />
       <div className="flex items-center gap-3 mt-2 text-xs text-ink-soft">

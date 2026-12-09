@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 test("triage flow: queue to decision", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/rings");
 
   // 1 — the queue lists ranked rings with exact scores and the privacy note
   await expect(page.getByRole("heading", { name: "Ring queue" })).toBeVisible();

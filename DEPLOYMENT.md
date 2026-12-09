@@ -3,6 +3,25 @@
 Three targets are provided: Docker Compose (self-hosted), Vercel (console) + Render (API), and Railway (API).
 The API image runs the full ML stack and serves `data/processed` (generated at image build time).
 
+## Easiest path to the public internet (3 steps)
+
+**Step 1 — console (≈2 minutes, free).**
+Deploy the `web/` folder to Vercel: import the GitHub repo in the Vercel dashboard with
+*Root Directory = `web`*, framework **Vite**, build `npm run build`, output `dist`, install
+`npm ci --no-audit` (a ready `web/vercel.json` handles SPA fallback + `/api` proxying), or run
+`npx vercel --prod` from `web/`. Done — the console is live on `https://<project>.vercel.app`.
+
+**Step 2 — API (≈3 minutes).**
+On [Render](https://render.com): *New → Blueprint* → select this repo (`render.yaml` provisions
+`fraudmesh-api` with healthcheck `/api/health`). Alternatives: `railway up` (uses `railway.toml`),
+or `docker compose -f infra/docker-compose.yml up --build` on any VPS.
+
+**Step 3 — connect (1 env var).**
+Set `API_PROXY_URL=https://<your-api-host>` in Vercel → Settings → Environment Variables → Redeploy.
+The console instantly serves live data. Verify with
+`API=https://<your-api-host> EVALUATOR_TOKEN=fraudmesh-evaluator-token ./scripts/api_smoke.sh`
+(16/16 checks across all 14 endpoints).
+
 ## Environment variables
 
 | Variable | Default | Used by | Meaning |
