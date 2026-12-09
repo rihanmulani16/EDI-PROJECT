@@ -8,6 +8,10 @@
     {
       "source": "/api/:path*",
       "destination": "${API_PROXY_URL}/api/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
