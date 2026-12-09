@@ -111,6 +111,18 @@ def run_pipeline(out_dir: Path = DEFAULT_OUT, quick: bool = False, seed: int = 4
     ring_reason_types: dict[str, list[str]] = {}
 
     for rank, ring in enumerate(rings, start=1):
+        # exact-amount enrichment for every ring edge from the operator ledger
+        enriched_edges = []
+        for e in ring.edges:
+            ee = dict(e)
+            match = tx_lookup.get((e["token_u"], e["token_v"], int(e["ts_epoch"])))
+            ee["amount_paise"] = (
+                int(match["amount_paise"])
+                if match is not None
+                else int(_bucket_paise(e.get("amount_bucket", "b0_lt_1k")))
+            )
+            enriched_edges.append(ee)
+
         members = []
         for tok in ring.members:
             meta = member_meta.loc[tok] if tok in member_meta.index else None
@@ -121,14 +133,14 @@ def run_pipeline(out_dir: Path = DEFAULT_OUT, quick: bool = False, seed: int = 4
                     "role": ring.roles.get(tok, "relay"),
                     "local_risk": float(scores.get(tok, 0.0)),
                     "global_score": float(scores.get(tok, 0.0)),
-                    "total_in_paise": int(sum(_bucket_paise(e["amount_bucket"]) for e in ring.edges if e["token_v"] == tok)),
-                    "total_out_paise": int(sum(_bucket_paise(e["amount_bucket"]) for e in ring.edges if e["token_u"] == tok)),
-                    "median_dwell_sec": float(np.median([e.get("dwell_sec") or 0 for e in ring.edges if e["token_u"] == tok] or [0])),
+                    "total_in_paise": int(sum(e["amount_paise"] for e in enriched_edges if e["token_v"] == tok)),
+                    "total_out_paise": int(sum(e["amount_paise"] for e in enriched_edges if e["token_u"] == tok)),
+                    "median_dwell_sec": float(np.median([e.get("dwell_sec") or 0 for e in enriched_edges if e["token_u"] == tok] or [0])),
                     "first_ts": _iso(ring.first_ts),
                     "last_ts": _iso(ring.last_ts),
-                    "in_degree": sum(1 for e in ring.edges if e["token_v"] == tok),
-                    "out_degree": sum(1 for e in ring.edges if e["token_u"] == tok),
-                    "hashed_device_id": next((e.get("hashed_device_id") for e in ring.edges if e["token_u"] == tok and e.get("hashed_device_id")), None),
+                    "in_degree": sum(1 for e in enriched_edges if e["token_v"] == tok),
+                    "out_degree": sum(1 for e in enriched_edges if e["token_u"] == tok),
+                    "hashed_device_id": next((e.get("hashed_device_id") for e in enriched_edges if e["token_u"] == tok and e.get("hashed_device_id")), None),
                     "new_payee_ratio": 0.8 if ring.roles.get(tok) in ("entry", "branch") else 0.3,
                     "round_amount_ratio": 0.6,
                     "dormant_days": 0.0,
@@ -137,7 +149,7 @@ def run_pipeline(out_dir: Path = DEFAULT_OUT, quick: bool = False, seed: int = 4
         ring_ctx = {
             "ring_id": ring.ring_id,
             "members": members,
-            "edges": ring.edges,
+            "edges": enriched_edges,
             "risk_components": ring.risk_components,
             "topology": ring.topology,
             "banks_spanned": len(ring.banks),
@@ -183,14 +195,14 @@ def run_pipeline(out_dir: Path = DEFAULT_OUT, quick: bool = False, seed: int = 4
         )
         for m in members:
             member_rows.append({"ring_id": ring.ring_id, **m})
-        for e in ring.edges:
+        for e in enriched_edges:
             import hashlib as _hashlib
 
             key = f"{ring.ring_id}|{e['token_u']}|{e['token_v']}|{e['ts_epoch']}"
             edge_id = f"edg_{_hashlib.sha256(key.encode()).hexdigest()[:12]}"
             tx_id = f"tx_{_hashlib.sha256(('tx|' + key).encode()).hexdigest()[:12]}"
-            amount_paise = int(_bucket_paise(e.get("amount_bucket", "b0_lt_1k")))
-            # enrich from the operator-side ledger when a unique match exists
+            amount_paise = int(e["amount_paise"])
+            # enrich the derived tx id from the operator-side ledger when a unique match exists
             match = tx_lookup.get((e["token_u"], e["token_v"], int(e["ts_epoch"])))
             if match is not None:
                 tx_id = match["tx_id"] if str(match["tx_id"]).startswith("tx_") else f"tx_{str(match['tx_id'])[-12:]}"

@@ -9,6 +9,8 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
+    // the Arena preview proxies through a wildcard host — accept it
+    allowedHosts: true,
     proxy: {
       "/api": {
         target: API_TARGET,
@@ -27,6 +29,7 @@ export default defineConfig({
   preview: {
     host: "0.0.0.0",
     port: 5173,
+    allowedHosts: true,
   },
   test: {
     environment: "jsdom",
@@ -34,5 +37,7 @@ export default defineConfig({
     setupFiles: ["./src/mocks/test-setup.ts"],
     css: false,
     testTimeout: 20000,
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    exclude: ["e2e/**", "node_modules/**"],
   },
 });
