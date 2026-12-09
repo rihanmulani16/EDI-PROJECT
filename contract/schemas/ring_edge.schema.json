@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/ring_edge.schema.json",
+  "title": "RingEdge",
+  "type": "object",
+  "description": "A directed money-movement edge between two pseudonymous account tokens inside a ring.",
+  "properties": {
+    "edge_id": { "$ref": "common.schema.json#/$defs/edge_id" },
+    "tx_id": { "$ref": "common.schema.json#/$defs/tx_id" },
+    "token_u": { "$ref": "common.schema.json#/$defs/account_token" },
+    "token_v": { "$ref": "common.schema.json#/$defs/account_token" },
+    "bank_u": { "type": "string", "pattern": "^[A-F]$" },
+    "bank_v": { "type": "string", "pattern": "^[A-F]$" },
+    "amount_paise": { "type": "integer", "minimum": 0 },
+    "ts_epoch": { "$ref": "common.schema.json#/$defs/ts_epoch" },
+    "ts_iso": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "channel": {
+      "type": "string",
+      "enum": ["P2P", "P2M", "TRANSFER", "CASH_OUT", "UPI_COLLECT"]
+    },
+    "is_cross_bank": { "type": "boolean" },
+    "is_suspicious": {
+      "type": "boolean",
+      "description": "True when the edge participates in a flagged mule-like flow (pass-through or shared-device linkage)."
+    },
+    "forwarding_ratio": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "outflow/inflow ratio at token_u for this hop when measurable."
+    },
+    "dwell_sec": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Seconds between the triggering inflow and this outflow at token_u."
+    }
+  },
+  "required": [
+    "edge_id",
+    "tx_id",
+    "token_u",
+    "token_v",
+    "bank_u",
+    "bank_v",
+    "amount_paise",
+    "ts_epoch",
+    "ts_iso",
+    "channel",
+    "is_cross_bank",
+    "is_suspicious"
+  ],
+  "additionalProperties": false
+}

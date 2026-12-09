@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/ground_truth.schema.json",
+  "title": "GroundTruthRing",
+  "type": "object",
+  "description": "Evaluator-only ground truth for a planted or injected ring. Protected by RBAC (X-FraudMesh-Role: evaluator + X-Evaluator-Token).",
+  "properties": {
+    "ring_id": { "$ref": "common.schema.json#/$defs/ring_id" },
+    "source": {
+      "type": "string",
+      "enum": ["planted_synthetic", "paysim_injected", "live_injected", "ibm_aml_native"]
+    },
+    "topology": {
+      "type": "string",
+      "enum": ["chain", "fan_out", "fan_in", "gather_scatter", "scatter_gather", "cycle", "stack", "mixed"]
+    },
+    "member_tokens": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "common.schema.json#/$defs/account_token" }
+    },
+    "banks_spanned": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "total_flow_paise": { "$ref": "common.schema.json#/$defs/paise" },
+    "first_ts": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "last_ts": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "dwell_range_sec": {
+      "type": "object",
+      "properties": {
+        "min": { "type": "number", "minimum": 0 },
+        "max": { "type": "number", "minimum": 0 }
+      },
+      "required": ["min", "max"],
+      "additionalProperties": false
+    },
+    "forwarding_ratio_range": {
+      "type": "object",
+      "properties": {
+        "min": { "type": "number", "minimum": 0 },
+        "max": { "type": "number", "minimum": 0 }
+      },
+      "required": ["min", "max"],
+      "additionalProperties": false
+    },
+    "label": {
+      "type": "string",
+      "enum": ["mule_ring", "benign_cluster"]
+    }
+  },
+  "required": [
+    "ring_id",
+    "source",
+    "topology",
+    "member_tokens",
+    "banks_spanned",
+    "total_flow_paise",
+    "first_ts",
+    "last_ts",
+    "dwell_range_sec",
+    "forwarding_ratio_range",
+    "label"
+  ],
+  "additionalProperties": false
+}

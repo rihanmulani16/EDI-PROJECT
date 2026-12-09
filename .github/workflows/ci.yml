@@ -1,0 +1,106 @@
+name: fraudmesh-ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  contract-sync:
+    name: contract frozen SSOT check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - name: regenerate openapi.yaml and fail on drift
+        run: |
+          python contract/build_openapi.py
+          git diff --exit-code contract/openapi.yaml
+      - name: regenerate typed clients and fail on drift
+        run: |
+          python -m datamodel_code_generator --input contract/openapi.yaml --input-file-type openapi --output api/app/schemas_generated.py --output-model-type pydantic_v2.BaseModel --use-standard-collections --use-union-operator --target-python-version 3.11 --collapse-root-models --enum-field-as-literal all
+          cd web && npm ci && npm run generate:types && cd ..
+          git diff --exit-code api/app/schemas_generated.py web/src/types/api.generated.ts
+      - name: schema + sample + spec validation
+        run: pytest api/tests/test_contract_sync.py -q
+
+  ml-tests:
+    name: ml unit tests (incl. required 4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-dev.txt
+      - run: pytest ml/tests -q
+
+  api-tests:
+    name: api tests (14 endpoints + required 4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-dev.txt
+      - run: pytest api/tests -q
+
+  web-tests:
+    name: web typecheck + vitest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+
+  e2e-and-lighthouse:
+    name: playwright e2e + lighthouse ≥95
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: lighthouse budget
+        working-directory: web
+        run: |
+          npm run build:msw
+          npx vite preview --port 5173 &
+          sleep 4
+          npm i -D lighthouse
+          npm run lighthouse
+
+  docker-compose:
+    name: docker images + compose validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: validate compose file
+        run: docker compose -f infra/docker-compose.yml config -q
+      - name: build api image
+        run: docker build -f infra/Dockerfile.api -t fraudmesh-api .
+      - name: build web image
+        run: docker build -f infra/Dockerfile.web -t fraudmesh-web .

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/enums.schema.json",
+  "title": "FraudMesh frozen enumerations",
+  "description": "Exact, case-sensitive enum vocabularies shared by every FraudMesh payload. Values are frozen for contract v1.0.0.",
+  "type": "object",
+  "properties": {
+    "BankId": {
+      "type": "string",
+      "pattern": "^[A-F]$",
+      "description": "Digital-twin institution identifier. Default 4 banks: A=SBI, B=HDFC, C=ICICI, D=PNB. Configurable up to 6 (A..F)."
+    },
+    "UPIChannel": {
+      "type": "string",
+      "enum": ["P2P", "P2M", "TRANSFER", "CASH_OUT", "UPI_COLLECT"],
+      "description": "Mapped UPI payment channel."
+    },
+    "AccountRole": {
+      "type": "string",
+      "enum": ["entry", "relay", "branch", "cash_out"],
+      "description": "Mule role tag assigned during ring discovery step 6."
+    },
+    "ReasonType": {
+      "type": "string",
+      "enum": [
+        "RAPID_PASS_THROUGH",
+        "AMOUNT_SPLITTING",
+        "NEW_PAYEE_BURST",
+        "FAN_IN_FAN_OUT",
+        "ROUND_AMOUNT",
+        "SHARED_DEVICE_CROSS_BANK",
+        "DORMANT_REACTIVATION",
+        "CASH_OUT_TERMINAL",
+        "RING_TOPOLOGY_MATCH"
+      ],
+      "description": "Fixed 9-reason explainability taxonomy."
+    },
+    "RingStatus": {
+      "type": "string",
+      "enum": ["open", "in_review", "confirmed_mule", "false_positive", "escalated_pending"]
+    },
+    "RiskBand": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"],
+      "description": "low: ring_risk < 40, medium: 40-59, high: 60-79, critical: >= 80."
+    },
+    "DecisionAction": {
+      "type": "string",
+      "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"],
+      "description": "Human analyst action. The platform never auto-blocks."
+    },
+    "CaseLabel": {
+      "type": "string",
+      "enum": ["confirmed_mule", "false_positive", "escalated_pending"]
+    },
+    "LLMProvider": {
+      "type": "string",
+      "enum": ["gemini", "anthropic", "openai", "template"],
+      "description": "Narrative provider. 'template' is the deterministic offline fallback."
+    },
+    "AggregationStrategy": {
+      "type": "string",
+      "enum": ["fedavg", "krum", "multi_krum", "fed_trimmed_avg"]
+    },
+    "PoisonAttack": {
+      "type": "string",
+      "enum": ["signflip", "label_flip", "scaled_replacement"]
+    },
+    "EvaluationArm": {
+      "type": "string",
+      "enum": ["A_isolated", "B_fedavg", "C_fraudmesh_robust_dp"]
+    },
+    "ModelFamily": {
+      "type": "string",
+      "enum": ["private_graphsage", "private_gatv2"]
+    },
+    "PrivacyMode": {
+      "type": "string",
+      "enum": ["two_tier_dp", "no_dp"]
+    }
+  }
+}

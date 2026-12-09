@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/evidence.schema.json",
+  "title": "EvidenceItem",
+  "type": "object",
+  "description": "A citation-addressable fact. Narrative sentences may cite evidence_ids; every number in a sentence must be derivable from the cited evidence (deterministic unit conversions only: paise->INR/L, sec->min, ratio->%).",
+  "properties": {
+    "evidence_id": { "$ref": "common.schema.json#/$defs/evidence_id" },
+    "metric": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Machine-readable metric name, e.g. 'median_dwell_sec', 'forwarding_ratio', 'banks_spanned'."
+    },
+    "value": {
+      "description": "Numeric or string fact value.",
+      "type": ["number", "string"]
+    },
+    "unit": {
+      "type": "string",
+      "enum": ["paise", "sec", "ratio", "count", "percent", "INR", "score", "none"],
+      "description": "Unit of 'value'. Unit conversions allowed in narratives: paise->INR (x/100) or L (x/10^7), sec->min (x/60), ratio->percent (x*100)."
+    },
+    "subject_token": {
+      "oneOf": [
+        { "$ref": "common.schema.json#/$defs/account_token" },
+        { "type": "null" }
+      ]
+    },
+    "bank_id": {
+      "oneOf": [{ "type": "string", "pattern": "^[A-F]$" }, { "type": "null" }]
+    },
+    "source": {
+      "type": "string",
+      "enum": ["gnn_explainer", "shap", "ring_discovery", "ledger", "device_link", "rag"],
+      "description": "Provenance of the fact."
+    }
+  },
+  "required": ["evidence_id", "metric", "value", "unit", "source"],
+  "additionalProperties": false
+}

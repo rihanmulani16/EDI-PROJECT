@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/decision_list.schema.json",
+  "title": "DecisionList",
+  "type": "object",
+  "properties": {
+    "decisions": {
+      "type": "array",
+      "items": { "$ref": "decision.schema.json" }
+    },
+    "total": { "type": "integer", "minimum": 0 }
+  },
+  "required": ["decisions", "total"],
+  "additionalProperties": false
+}

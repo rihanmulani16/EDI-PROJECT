@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/sim.schema.json",
+  "title": "Simulation payloads",
+  "$defs": {
+    "InjectRingRequest": {
+      "type": "object",
+      "description": "Evaluator-only request to inject a synthetic labelled mule ring into the live simulation stream.",
+      "properties": {
+        "topology": {
+          "type": "string",
+          "enum": ["chain", "fan_out", "gather_scatter", "cycle"]
+        },
+        "banks_spanned": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "member_count": { "type": "integer", "minimum": 3, "maximum": 20 },
+        "total_flow_paise": { "type": "integer", "minimum": 100000 },
+        "dwell_sec": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 1800,
+          "description": "Per-hop dwell time for the injected chain."
+        },
+        "ring_risk_target": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": ["topology", "banks_spanned", "member_count", "total_flow_paise"],
+      "additionalProperties": false
+    },
+    "InjectRingResponse": {
+      "type": "object",
+      "properties": {
+        "ring_id": {
+          "oneOf": [
+            { "$ref": "common.schema.json#/$defs/ring_id" },
+            { "type": "null" }
+          ]
+        },
+        "accepted": { "type": "boolean" },
+        "message": { "type": "string" }
+      },
+      "required": ["accepted", "ring_id", "message"],
+      "additionalProperties": false
+    },
+    "PoisonRequest": {
+      "type": "object",
+      "description": "Evaluator-only request to arm a malicious-bank poisoning attack against the live federated aggregation.",
+      "properties": {
+        "attack": {
+          "type": "string",
+          "enum": ["signflip", "label_flip", "scaled_replacement"]
+        },
+        "compromised_bank": { "type": "string", "pattern": "^[A-F]$" },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Attack intensity multiplier (0 disables the attack)."
+        }
+      },
+      "required": ["attack", "compromised_bank", "intensity"],
+      "additionalProperties": false
+    },
+    "PoisonResponse": {
+      "type": "object",
+      "properties": {
+        "accepted": { "type": "boolean" },
+        "attack": {
+          "type": "string",
+          "enum": ["signflip", "label_flip", "scaled_replacement"]
+        },
+        "compromised_bank": { "type": "string", "pattern": "^[A-F]$" },
+        "intensity": { "type": "number" },
+        "fedavg_auroc_estimate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "trimmed_mean_auroc_estimate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "message": { "type": "string" }
+      },
+      "required": [
+        "accepted",
+        "attack",
+        "compromised_bank",
+        "intensity",
+        "fedavg_auroc_estimate",
+        "trimmed_mean_auroc_estimate",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

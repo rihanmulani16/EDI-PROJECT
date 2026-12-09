@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/transaction.schema.json",
+  "title": "Transaction",
+  "type": "object",
+  "description": "Ledger-level transaction row as seen by the Federation Ring Registry. Only pseudonymous tokens and coarse buckets cross bank boundaries.",
+  "properties": {
+    "tx_id": { "$ref": "common.schema.json#/$defs/tx_id" },
+    "token_u": { "$ref": "common.schema.json#/$defs/account_token" },
+    "token_v": { "$ref": "common.schema.json#/$defs/account_token" },
+    "bank_u": { "type": "string", "pattern": "^[A-F]$" },
+    "bank_v": { "type": "string", "pattern": "^[A-F]$" },
+    "amount_paise": { "type": "integer", "minimum": 0 },
+    "amount_bucket": {
+      "type": "string",
+      "enum": ["b0_lt_1k", "b1_1k_10k", "b2_10k_1l", "b3_1l_10l", "b4_gt_10l"],
+      "description": "Coarse amount bucket shared during PSI linkage (exact amounts stay local unless both sides are ring members)."
+    },
+    "ts_epoch": { "$ref": "common.schema.json#/$defs/ts_epoch" },
+    "ts_iso": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "channel": {
+      "type": "string",
+      "enum": ["P2P", "P2M", "TRANSFER", "CASH_OUT", "UPI_COLLECT"]
+    },
+    "is_cross_bank": { "type": "boolean" },
+    "ring_id": {
+      "oneOf": [
+        { "$ref": "common.schema.json#/$defs/ring_id" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "required": [
+    "tx_id",
+    "token_u",
+    "token_v",
+    "bank_u",
+    "bank_v",
+    "amount_paise",
+    "amount_bucket",
+    "ts_epoch",
+    "ts_iso",
+    "channel",
+    "is_cross_bank"
+  ],
+  "additionalProperties": false
+}

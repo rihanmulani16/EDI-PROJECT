@@ -1,0 +1,19 @@
+{
+  "ring_id": "ring_9f2c41a0b7d3",
+  "source": "planted_synthetic",
+  "topology": "chain",
+  "member_tokens": [
+    "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+    "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+    "acc_77aa88bb99cc00dd11ee22ff33aa44bb",
+    "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "acc_c0ffee1234567890abcdef1234567890"
+  ],
+  "banks_spanned": 3,
+  "total_flow_paise": 482500000,
+  "first_ts": "2026-12-08T18:12:44Z",
+  "last_ts": "2026-12-08T18:41:02Z",
+  "dwell_range_sec": { "min": 331, "max": 738 },
+  "forwarding_ratio_range": { "min": 0.997, "max": 0.998 },
+  "label": "mule_ring"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/similar_case.schema.json",
+  "title": "SimilarCaseResult",
+  "type": "object",
+  "description": "One FAISS RAG retrieval result with cosine similarity and a lightweight shape description for side-by-side comparison.",
+  "properties": {
+    "case": { "$ref": "case.schema.json" },
+    "similarity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "match_reason": {
+      "type": "string",
+      "maxLength": 220,
+      "description": "Why this closed case is considered similar (shared topology/reason overlap)."
+    },
+    "shape_nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "bank_id": { "type": "string", "pattern": "^[A-F]$" },
+          "role": {
+            "type": "string",
+            "enum": ["entry", "relay", "branch", "cash_out"]
+          }
+        },
+        "required": ["id", "bank_id", "role"],
+        "additionalProperties": false
+      }
+    },
+    "shape_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "is_cross_bank": { "type": "boolean" }
+        },
+        "required": ["source", "target", "is_cross_bank"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["case", "similarity", "match_reason", "shape_nodes", "shape_edges"],
+  "additionalProperties": false
+}

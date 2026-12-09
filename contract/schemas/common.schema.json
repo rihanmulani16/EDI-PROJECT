@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/common.schema.json",
+  "title": "FraudMesh common primitives",
+  "description": "Shared scalar formats. Monetary amounts are integer paise; wall-clock timestamps are ISO-8601 UTC with trailing Z; event times in linkage records use integer ts_epoch seconds.",
+  "$defs": {
+    "paise": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Integer amount in paise (1 INR = 100 paise)."
+    },
+    "paise_signed": {
+      "type": "integer",
+      "description": "Signed integer amount in paise (used for SHAP deltas)."
+    },
+    "iso_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$",
+      "description": "ISO-8601 UTC timestamp, always ending in Z."
+    },
+    "ts_epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Unix epoch seconds, UTC."
+    },
+    "account_token": {
+      "type": "string",
+      "pattern": "^acc_[0-9a-f]{32}$",
+      "description": "Salted-HMAC pseudonymous account token. Never contains raw PII."
+    },
+    "ring_id": {
+      "type": "string",
+      "pattern": "^ring_[0-9a-f]{8,16}$"
+    },
+    "edge_id": {
+      "type": "string",
+      "pattern": "^edg_[0-9a-f]{8,16}$"
+    },
+    "tx_id": {
+      "type": "string",
+      "pattern": "^tx_[0-9a-f]{8,16}$"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^case_[0-9a-f]{8,16}$"
+    },
+    "decision_id": {
+      "type": "string",
+      "pattern": "^dec_[0-9a-f]{8,16}$"
+    },
+    "reason_id": {
+      "type": "string",
+      "pattern": "^rsn_[0-9a-z_]{4,40}$"
+    },
+    "evidence_id": {
+      "type": "string",
+      "pattern": "^evd_[0-9a-z_]{4,40}$"
+    },
+    "risk_score_0_1": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ring_risk": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Parametric ring risk in [0,100], rounded from the weighted sum of risk_components."
+    },
+    "probability_0_1": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

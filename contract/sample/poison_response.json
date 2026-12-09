@@ -1,0 +1,9 @@
+{
+  "accepted": true,
+  "attack": "signflip",
+  "compromised_bank": "B",
+  "intensity": 0.8,
+  "fedavg_auroc_estimate": 0.61,
+  "trimmed_mean_auroc_estimate": 0.86,
+  "message": "Sign-flip poisoning armed on Bank B at intensity 0.8. FedAvg degrades while FedTrimmedAvg holds."
+}

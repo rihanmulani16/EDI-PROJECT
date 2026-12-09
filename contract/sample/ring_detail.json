@@ -1,0 +1,298 @@
+{
+  "ring": {
+    "ring_id": "ring_9f2c41a0b7d3",
+    "rank": 1,
+    "ring_risk": 87,
+    "risk_band": "critical",
+    "risk_components": {
+      "pass_through": 0.92,
+      "velocity": 0.85,
+      "cross_bank_spread": 1.0,
+      "amount_concentration": 0.7,
+      "device_correlation": 0.75,
+      "topology_match": 0.88
+    },
+    "banks_spanned": 3,
+    "bank_ids": [
+      "A",
+      "B",
+      "C"
+    ],
+    "member_count": 5,
+    "edge_count": 6,
+    "total_flow_paise": 482500000,
+    "first_ts": "2026-12-08T18:12:44Z",
+    "last_ts": "2026-12-08T18:41:02Z",
+    "duration_sec": 1698,
+    "status": "open",
+    "summary": "Three-bank chain moved ₹48.25L through five accounts with median dwell 11 minutes and near-intact forwarding.",
+    "recommended_action": "freeze_account",
+    "is_cross_institution": true,
+    "topology": "chain",
+    "created_at": "2026-12-09T09:00:00Z",
+    "updated_at": "2026-12-09T09:00:00Z"
+  },
+  "members": [
+    {
+      "token": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+      "bank_id": "A",
+      "role": "entry",
+      "local_risk": 0.83,
+      "global_score": 0.88,
+      "total_in_paise": 482500000,
+      "total_out_paise": 482000000,
+      "median_dwell_sec": 660,
+      "first_ts": "2026-12-08T18:12:44Z",
+      "last_ts": "2026-12-08T18:24:10Z",
+      "in_degree": 2,
+      "out_degree": 1,
+      "hashed_device_id": "dev_3fa9c2d17b8e4560"
+    },
+    {
+      "token": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "bank_id": "B",
+      "role": "relay",
+      "local_risk": 0.79,
+      "global_score": 0.84,
+      "total_in_paise": 240000000,
+      "total_out_paise": 239500000,
+      "median_dwell_sec": 540,
+      "first_ts": "2026-12-08T18:24:10Z",
+      "last_ts": "2026-12-08T18:33:41Z",
+      "in_degree": 1,
+      "out_degree": 2,
+      "hashed_device_id": "dev_3fa9c2d17b8e4560"
+    },
+    {
+      "token": "acc_77aa88bb99cc00dd11ee22ff33aa44bb",
+      "bank_id": "C",
+      "role": "relay",
+      "local_risk": 0.71,
+      "global_score": 0.77,
+      "total_in_paise": 242500000,
+      "total_out_paise": 241800000,
+      "median_dwell_sec": 720,
+      "first_ts": "2026-12-08T18:25:02Z",
+      "last_ts": "2026-12-08T18:36:55Z",
+      "in_degree": 1,
+      "out_degree": 1,
+      "hashed_device_id": null
+    },
+    {
+      "token": "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "bank_id": "B",
+      "role": "branch",
+      "local_risk": 0.66,
+      "global_score": 0.72,
+      "total_in_paise": 239500000,
+      "total_out_paise": 238900000,
+      "median_dwell_sec": 615,
+      "first_ts": "2026-12-08T18:33:41Z",
+      "last_ts": "2026-12-08T18:39:12Z",
+      "in_degree": 1,
+      "out_degree": 1,
+      "hashed_device_id": null
+    },
+    {
+      "token": "acc_c0ffee1234567890abcdef1234567890",
+      "bank_id": "A",
+      "role": "cash_out",
+      "local_risk": 0.86,
+      "global_score": 0.9,
+      "total_in_paise": 480700000,
+      "total_out_paise": 1200000,
+      "median_dwell_sec": 0,
+      "first_ts": "2026-12-08T18:36:55Z",
+      "last_ts": "2026-12-08T18:41:02Z",
+      "in_degree": 2,
+      "out_degree": 0,
+      "hashed_device_id": null
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edg_0a1b2c3d4e5f",
+      "tx_id": "tx_1122334455aa",
+      "token_u": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+      "token_v": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "bank_u": "A",
+      "bank_v": "B",
+      "amount_paise": 240000000,
+      "ts_epoch": 1765218250,
+      "ts_iso": "2026-12-08T18:24:10Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.998,
+      "dwell_sec": 686
+    },
+    {
+      "edge_id": "edg_1a2b3c4d5e6f",
+      "tx_id": "tx_2233445566bb",
+      "token_u": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+      "token_v": "acc_77aa88bb99cc00dd11ee22ff33aa44bb",
+      "bank_u": "A",
+      "bank_v": "C",
+      "amount_paise": 242500000,
+      "ts_epoch": 1765218302,
+      "ts_iso": "2026-12-08T18:25:02Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.997,
+      "dwell_sec": 738
+    },
+    {
+      "edge_id": "edg_2a3b4c5d6e7f",
+      "tx_id": "tx_3344556677cc",
+      "token_u": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "token_v": "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "bank_u": "B",
+      "bank_v": "B",
+      "amount_paise": 239500000,
+      "ts_epoch": 1765218821,
+      "ts_iso": "2026-12-08T18:33:41Z",
+      "channel": "TRANSFER",
+      "is_cross_bank": false,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.998,
+      "dwell_sec": 571
+    },
+    {
+      "edge_id": "edg_3a4b5c6d7e8f",
+      "tx_id": "tx_4455667788dd",
+      "token_u": "acc_77aa88bb99cc00dd11ee22ff33aa44bb",
+      "token_v": "acc_c0ffee1234567890abcdef1234567890",
+      "bank_u": "C",
+      "bank_v": "A",
+      "amount_paise": 241800000,
+      "ts_epoch": 1765219015,
+      "ts_iso": "2026-12-08T18:36:55Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.997,
+      "dwell_sec": 713
+    },
+    {
+      "edge_id": "edg_4a5b6c7d8e9f",
+      "tx_id": "tx_5566778899ee",
+      "token_u": "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "token_v": "acc_c0ffee1234567890abcdef1234567890",
+      "bank_u": "B",
+      "bank_v": "A",
+      "amount_paise": 238900000,
+      "ts_epoch": 1765219152,
+      "ts_iso": "2026-12-08T18:39:12Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.998,
+      "dwell_sec": 331
+    },
+    {
+      "edge_id": "edg_5a6b7c8d9e0f",
+      "tx_id": "tx_6677889900ff",
+      "token_u": "acc_c0ffee1234567890abcdef1234567890",
+      "token_v": "acc_99887766554433221100ffeeddccbbaa",
+      "bank_u": "A",
+      "bank_v": "A",
+      "amount_paise": 1200000,
+      "ts_epoch": 1765219262,
+      "ts_iso": "2026-12-08T18:41:02Z",
+      "channel": "CASH_OUT",
+      "is_cross_bank": false,
+      "is_suspicious": true,
+      "forwarding_ratio": null,
+      "dwell_sec": null
+    }
+  ],
+  "transactions": [
+    {
+      "tx_id": "tx_1122334455aa",
+      "token_u": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+      "token_v": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "bank_u": "A",
+      "bank_v": "B",
+      "amount_paise": 240000000,
+      "amount_bucket": "b4_gt_10l",
+      "ts_epoch": 1765218250,
+      "ts_iso": "2026-12-08T18:24:10Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "ring_id": "ring_9f2c41a0b7d3"
+    }
+  ],
+  "reasons": [
+    {
+      "reason_id": "rsn_rapid_pass_through_1",
+      "reason_type": "RAPID_PASS_THROUGH",
+      "weight": 0.31,
+      "headline": "Funds forwarded nearly intact within minutes",
+      "evidence": [
+        {
+          "evidence_id": "evd_median_dwell_sec",
+          "metric": "median_dwell_sec",
+          "value": 660,
+          "unit": "sec",
+          "subject_token": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+          "bank_id": "A",
+          "source": "ring_discovery"
+        },
+        {
+          "evidence_id": "evd_forwarding_ratio",
+          "metric": "forwarding_ratio",
+          "value": 0.998,
+          "unit": "ratio",
+          "subject_token": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+          "bank_id": "A",
+          "source": "ledger"
+        }
+      ]
+    },
+    {
+      "reason_id": "rsn_shared_device_1",
+      "reason_type": "SHARED_DEVICE_CROSS_BANK",
+      "weight": 0.22,
+      "headline": "Same hashed device used across banks A and B",
+      "evidence": [
+        {
+          "evidence_id": "evd_shared_device",
+          "metric": "shared_device_banks",
+          "value": 2,
+          "unit": "count",
+          "subject_token": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+          "bank_id": null,
+          "source": "device_link"
+        }
+      ]
+    }
+  ],
+  "narrative": {
+    "provider": "template",
+    "validated": true,
+    "fallback_used": true,
+    "sentences": [
+      {
+        "sentence": "A median dwell time of 11 minutes between inbound credits and onward transfers shows rapid pass-through behaviour.",
+        "cites": [
+          "evd_median_dwell_sec"
+        ]
+      },
+      {
+        "sentence": "Each hop forwarded 99.8% of the received amount, leaving almost no economic residue at the intermediate accounts.",
+        "cites": [
+          "evd_forwarding_ratio"
+        ]
+      },
+      {
+        "sentence": "Two ring accounts in different banks shared a device fingerprint, a strong cross-institution coordination signal.",
+        "cites": [
+          "evd_shared_device"
+        ]
+      }
+    ],
+    "attribution_label": "FraudMesh template narrator (offline)"
+  },
+  "decision_history": []
+}

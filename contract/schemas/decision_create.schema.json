@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/decision_create.schema.json",
+  "title": "DecisionCreate",
+  "type": "object",
+  "description": "Analyst decision submission. reason must be >= 10 characters. Written to the append-only decisions table.",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 2000
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "model_recommendation": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"]
+        },
+        { "type": "null" }
+      ]
+    },
+    "supersedes_decision_id": {
+      "oneOf": [
+        { "$ref": "common.schema.json#/$defs/decision_id" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "required": ["action", "reason", "actor_id"],
+  "additionalProperties": false
+}

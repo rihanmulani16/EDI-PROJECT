@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/account.schema.json",
+  "title": "AccountProfile",
+  "type": "object",
+  "description": "Pseudonymous account profile. When requested with perspective_bank different from the account's home bank, internal detail is replaced with privacy_redacted stubs.",
+  "properties": {
+    "token": { "$ref": "common.schema.json#/$defs/account_token" },
+    "bank_id": { "type": "string", "pattern": "^[A-F]$" },
+    "perspective_bank": { "type": "string", "pattern": "^[A-F]$" },
+    "privacy_redacted": { "type": "boolean" },
+    "local_risk": { "type": "number", "minimum": 0, "maximum": 1 },
+    "global_score": { "type": "number", "minimum": 0, "maximum": 1 },
+    "risk_band": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "role": {
+      "type": ["string", "null"],
+      "enum": ["entry", "relay", "branch", "cash_out", null]
+    },
+    "ring_ids": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/ring_id" }
+    },
+    "node_features": {
+      "type": "object",
+      "description": "The 12 engineered node features (names frozen in ml/data_prep/graph_builder.py).",
+      "properties": {
+        "in_degree_log": { "type": "number" },
+        "out_degree_log": { "type": "number" },
+        "total_in_paise_log": { "type": "number" },
+        "total_out_paise_log": { "type": "number" },
+        "flow_through_ratio": { "type": "number" },
+        "median_dwell_sec_norm": { "type": "number" },
+        "velocity_1h_peak": { "type": "number" },
+        "velocity_24h_mean": { "type": "number" },
+        "new_payee_ratio": { "type": "number" },
+        "round_amount_ratio": { "type": "number" },
+        "cross_bank_edge_ratio": { "type": "number" },
+        "cash_out_terminal_flag": { "type": "number" }
+      },
+      "required": [
+        "in_degree_log",
+        "out_degree_log",
+        "total_in_paise_log",
+        "total_out_paise_log",
+        "flow_through_ratio",
+        "median_dwell_sec_norm",
+        "velocity_1h_peak",
+        "velocity_24h_mean",
+        "new_payee_ratio",
+        "round_amount_ratio",
+        "cross_bank_edge_ratio",
+        "cash_out_terminal_flag"
+      ],
+      "additionalProperties": false
+    },
+    "shap_attribution": {
+      "type": "array",
+      "description": "Diverging SHAP feature attributions for the local classifier head. Hidden for external perspectives.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature": { "type": "string" },
+          "value": { "type": "number" },
+          "shap_value": { "type": "number" }
+        },
+        "required": ["feature", "value", "shap_value"],
+        "additionalProperties": false
+      }
+    },
+    "total_in_paise": { "type": "integer", "minimum": 0 },
+    "total_out_paise": { "type": "integer", "minimum": 0 },
+    "first_ts": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "last_ts": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "federation_badges": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cross_bank_counterparties",
+          "shared_device_cross_bank",
+          "psi_linked",
+          "high_velocity",
+          "cash_out_terminal"
+        ]
+      }
+    },
+    "counterparties": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "common.schema.json#/$defs/account_token" },
+          { "$ref": "external_stub.schema.json" }
+        ]
+      }
+    },
+    "privacy_notice": {
+      "type": ["string", "null"],
+      "description": "Redaction notice shown when cross-bank perspective limits detail."
+    }
+  },
+  "required": [
+    "token",
+    "bank_id",
+    "perspective_bank",
+    "privacy_redacted",
+    "local_risk",
+    "global_score",
+    "risk_band",
+    "ring_ids",
+    "node_features",
+    "total_in_paise",
+    "total_out_paise",
+    "first_ts",
+    "last_ts",
+    "federation_badges",
+    "counterparties"
+  ],
+  "additionalProperties": false
+}

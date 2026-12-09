@@ -1,0 +1,220 @@
+/* FraudMesh Investigator Case-Board — frozen design tokens (contract of the UI).
+   Museum-grade data journalism meets precision FinTech forensics.
+   FORBIDDEN: purple/blue SaaS gradients, glassmorphism, dark hacker neon,
+   emojis, speedometer gauges, ALL-CAPS tracked labels. */
+
+:root {
+  --paper: #EDF0F4;
+  --surface: #FAFBFC;
+  --ink: #16202E;
+  --ink-soft: #5A6677;
+  --rule: #CDD4DE;
+  --alert: #C4234F;   /* suspicious edges/nodes ONLY */
+  --caution: #C77B12;
+  --safe: #2F7D6B;
+
+  --bank-A: #2F6FB0;
+  --bank-B: #7A5BB5;
+  --bank-C: #1F8A8A;
+  --bank-D: #B5833A;
+  --bank-E: #6B7F3A;
+  --bank-F: #8A4F6B;
+
+  --radius-data: 2px;
+  --radius-ctl: 6px;
+  --hairline: 1px solid var(--rule);
+  --shadow-drawer: 0 8px 30px rgba(22, 32, 46, 0.08);
+  --pad-outer: 24px;
+  --gutter: 16px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabular numerals on every ₹ amount, dwell time and risk score */
+.tnum,
+td,
+th,
+.amount,
+.risk-score,
+.dwell,
+.ring-risk {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial reading surface for ring summaries & grounded narratives */
+.newsreader {
+  font-family: Newsreader, Georgia, serif;
+  max-width: 75ch;
+  line-height: 1.55;
+}
+
+.mono-token {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+/* Data surfaces: 2px radius, hairline borders */
+.data-surface {
+  background: var(--surface);
+  border: var(--hairline);
+  border-radius: var(--radius-data);
+}
+
+.btn {
+  border-radius: var(--radius-ctl);
+  border: var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+.btn:hover {
+  border-color: var(--ink-soft);
+  background: #F2F5F8;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--bank-A);
+  outline-offset: 2px;
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.btn-primary:hover {
+  background: #223046;
+}
+.btn-alert {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+.btn-alert:hover {
+  background: rgba(196, 35, 79, 0.06);
+}
+.btn-safe {
+  border-color: var(--safe);
+  color: var(--safe);
+}
+.btn-safe:hover {
+  background: rgba(47, 125, 107, 0.06);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-ctl);
+  border: var(--hairline);
+  padding: 2px 8px;
+  font-size: 12px;
+  background: var(--surface);
+}
+
+.bank-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+/* Geometry-matched skeleton loaders (no generic spinners) */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #E2E7EE;
+  border-radius: var(--radius-data);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Slide-over Account Drawer */
+.account-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  max-width: 92vw;
+  height: 100%;
+  background: var(--surface);
+  border-left: var(--hairline);
+  box-shadow: var(--shadow-drawer);
+  z-index: 60;
+  overflow-y: auto;
+}
+
+input[type="range"] {
+  accent-color: var(--bank-A);
+}
+
+table.queue-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+table.queue-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding: 8px 10px;
+  border-bottom: var(--hairline);
+}
+table.queue-table td {
+  padding: 10px;
+  border-bottom: var(--hairline);
+  vertical-align: top;
+}
+table.queue-table tr:hover td {
+  background: #F2F5F8;
+}
+table.queue-table tr[data-selected="true"] td {
+  background: rgba(47, 111, 176, 0.08);
+}
+
+.narrative-attribution {
+  color: var(--ink-soft);
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.hairline-divider {
+  border: 0;
+  border-top: var(--hairline);
+  margin: var(--gutter) 0;
+}

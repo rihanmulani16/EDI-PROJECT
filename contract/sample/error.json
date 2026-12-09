@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "read_only_mode",
+    "message": "This deployment runs with DEMO_READ_ONLY=true. Write endpoints are disabled.",
+    "details": {"endpoint": "/api/rings/ring_9f2c41a0b7d3/decision"}
+  }
+}

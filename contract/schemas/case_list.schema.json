@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/case_list.schema.json",
+  "title": "CaseList",
+  "type": "object",
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": { "$ref": "case.schema.json" }
+    },
+    "total": { "type": "integer", "minimum": 0 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "offset": { "type": "integer", "minimum": 0 },
+    "label_counts": {
+      "type": "object",
+      "description": "Corpus composition — false positives are never hidden.",
+      "properties": {
+        "confirmed_mule": { "type": "integer", "minimum": 0 },
+        "false_positive": { "type": "integer", "minimum": 0 },
+        "escalated_pending": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["confirmed_mule", "false_positive", "escalated_pending"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["cases", "total", "limit", "offset", "label_counts"],
+  "additionalProperties": false
+}

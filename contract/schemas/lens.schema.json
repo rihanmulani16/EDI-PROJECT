@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/lens.schema.json",
+  "title": "RingLens",
+  "type": "object",
+  "description": "Privacy-preserving single-bank perspective of a ring. External counterparties are replaced by ExternalCounterpartyStub nodes; external-to-external edges are hidden; fragmented_components_count quantifies the fragmentation.",
+  "properties": {
+    "ring_id": { "$ref": "common.schema.json#/$defs/ring_id" },
+    "perspective_bank": { "type": "string", "pattern": "^[A-F]$" },
+    "view": {
+      "type": "string",
+      "enum": ["federation", "bank"],
+      "description": "'federation' shows the full ring (evaluator/lead only); 'bank' shows the privacy-redacted lens."
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "ring_member.schema.json" },
+          { "$ref": "external_stub.schema.json" }
+        ]
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "lens_edge.schema.json" }
+    },
+    "fragmented_components_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of weakly connected components visible from this bank's lens after redaction."
+    },
+    "privacy_redacted": { "type": "boolean" },
+    "banner": {
+      "type": "string",
+      "description": "Fragmentation/privacy banner text shown to the analyst."
+    },
+    "hidden_edge_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "External-to-external edges withheld from this lens."
+    }
+  },
+  "required": [
+    "ring_id",
+    "perspective_bank",
+    "view",
+    "nodes",
+    "edges",
+    "fragmented_components_count",
+    "privacy_redacted",
+    "banner",
+    "hidden_edge_count"
+  ],
+  "additionalProperties": false
+}

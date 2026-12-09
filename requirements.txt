@@ -1,0 +1,24 @@
+# FraudMesh runtime dependencies (verified pins from the development environment)
+# Install torch from the CPU wheel index in constrained environments:
+#   pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+torch==2.2.2
+torch_geometric==2.5.3
+opacus==1.5.2
+flwr==1.32.1
+shap==0.45.1
+faiss-cpu==1.8.0
+numpy==1.26.4
+pandas==2.2.2
+pyarrow==16.1.0
+scikit-learn==1.4.2
+scipy==1.13.1
+fastapi==0.166.0
+starlette==1.10.0
+uvicorn==0.56.0
+sqlalchemy==2.1.10
+psycopg2-binary==2.9.13
+pydantic==2.14.4
+pydantic-settings==2.16.4
+cryptography==46.0.7
+httpx==0.29.0
+jsonschema==4.22.0

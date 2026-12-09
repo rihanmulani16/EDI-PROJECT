@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "version": "1.0.0",
+  "contract_version": "1.0.0",
+  "database": "sqlite",
+  "rings_loaded": 60,
+  "cases_indexed": 220,
+  "demo_read_only": false,
+  "generated_at": "2026-12-09T10:30:00Z"
+}

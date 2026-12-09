@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: fraudmesh-api
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.api
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: EVALUATOR_TOKEN
+        generateValue: true
+      - key: DATA_DIR
+        value: /app/data/processed
+    autoDeploy: true
+
+  - type: web
+    name: fraudmesh-console
+    runtime: static
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: web/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://fraudmesh-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://fraudmesh-api.onrender.com/api/*

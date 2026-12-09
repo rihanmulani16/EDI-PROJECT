@@ -1,0 +1,11 @@
+[build]
+  dockerfilePath = "infra/Dockerfile.api"
+
+[deploy]
+  healthcheckPath = "/api/health"
+  healthcheckTimeout = 120
+  restartPolicyType = "on_failure"
+  restartPolicyMaxRetries = 3
+
+[env]
+  DATA_DIR = "/app/data/processed"

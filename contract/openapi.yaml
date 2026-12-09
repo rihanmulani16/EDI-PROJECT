@@ -1,0 +1,2485 @@
+openapi: 3.1.0
+info:
+  title: FraudMesh API
+  version: 1.0.0
+  summary: Privacy-preserving federated graph learning for cross-bank mule detection (UPI).
+  description: 'Frozen contract v1.0.0. All monetary amounts are integer paise (1 INR = 100 paise); all timestamps are ISO-8601
+    UTC ending in Z. Human-in-the-loop only: predictions are recommendations and every decision requires a >= 10 character
+    reason in an append-only audit log.'
+  license:
+    name: Proprietary (research prototype)
+servers:
+- url: http://localhost:8000
+  description: Local docker-compose / dev server
+- url: https://fraudmesh-api.onrender.com
+  description: Render deployment
+paths:
+  /api/health:
+    get:
+      operationId: get_health
+      summary: Service health and corpus stats
+      tags:
+      - system
+      responses:
+        '200':
+          description: Service is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/rings:
+    get:
+      operationId: list_rings
+      summary: Ranked ring queue
+      description: Ranked cross-institution mule-ring candidates. Cross-institution rings (banks_spanned >= 2) are ranked
+        first, then by ring_risk descending.
+      tags:
+      - rings
+      parameters:
+      - name: bank
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[A-F]$
+        description: Only rings containing this bank.
+      - name: risk_band
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          - critical
+        description: Filter by risk band.
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - in_review
+          - confirmed_mule
+          - false_positive
+          - escalated_pending
+        description: Filter by triage status.
+      - name: min_paise
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+        description: Minimum total flow in paise.
+      - name: cross_bank_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Only cross-institution rings.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        description: Page size.
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Page offset.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ring_risk_desc
+          - total_flow_desc
+          - recent
+          default: ring_risk_desc
+        description: Sort order.
+      responses:
+        '200':
+          description: Ranked ring queue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RingList'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/rings/{ring_id}:
+    get:
+      operationId: get_ring
+      summary: Full federation-view ring detail
+      tags:
+      - rings
+      parameters:
+      - name: ring_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RingId'
+        description: Ring identifier.
+      responses:
+        '200':
+          description: Ring with members, edges, transactions, reasons, narrative and decision history.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RingDetail'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/rings/{ring_id}/lens:
+    get:
+      operationId: get_ring_lens
+      summary: Privacy-preserving single-bank lens of a ring
+      description: When view=bank, external accounts become ExternalCounterpartyStub nodes (privacy_redacted=true), external-to-external
+        edges are hidden, and fragmented_components_count plus a banner describe the fragmentation.
+      tags:
+      - rings
+      parameters:
+      - name: ring_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RingId'
+        description: Ring identifier.
+      - name: bank
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-F]$
+        description: Perspective bank.
+      - name: view
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - bank
+          - federation
+          default: bank
+        description: Lens mode; federation view requires role lead or evaluator.
+      responses:
+        '200':
+          description: Lens payload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RingLens'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/accounts/{token}:
+    get:
+      operationId: get_account
+      summary: Pseudonymous account profile
+      description: With perspective_bank different from the account's home bank, SHAP detail and internal transactions are
+        redacted and external counterparties become stubs.
+      tags:
+      - accounts
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/AccountToken'
+        description: Pseudonymous account token.
+      - name: perspective_bank
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[A-F]$
+        description: Viewer's bank; defaults to the account's home bank.
+      responses:
+        '200':
+          description: Account profile (possibly privacy-redacted).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountProfile'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/rings/{ring_id}/similar:
+    get:
+      operationId: get_similar_cases
+      summary: FAISS RAG similar closed cases
+      description: Top-k closed cases from the FAISS IndexFlatIP store (sentence-transformers/all-MiniLM-L6-v2 embeddings
+        with deterministic offline fallback). Includes false positives.
+      tags:
+      - rings
+      - cases
+      parameters:
+      - name: ring_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RingId'
+        description: Ring identifier.
+      - name: top_k
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 3
+        description: Number of neighbours.
+      responses:
+        '200':
+          description: Similar closed cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimilarCaseList'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/rings/{ring_id}/decision:
+    post:
+      operationId: create_decision
+      summary: Record a human decision (append-only)
+      description: Human-in-the-loop only. reason must be at least 10 characters. Stored in an immutable audit table; DB triggers
+        reject UPDATE/DELETE. Returns HTTP 403 when DEMO_READ_ONLY=true.
+      tags:
+      - decisions
+      parameters:
+      - name: ring_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RingId'
+        description: Ring identifier.
+      - name: X-FraudMesh-Role
+        in: header
+        required: false
+        schema:
+          type: string
+          enum:
+          - analyst
+          - lead
+          - evaluator
+        description: RBAC role of the caller.
+      - name: X-FraudMesh-Actor
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 64
+        description: Analyst identifier recorded in the immutable audit trail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionCreate'
+      responses:
+        '201':
+          description: Decision recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '403':
+          description: Read-only demo mode or invalid role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/decisions:
+    get:
+      operationId: list_decisions
+      summary: Immutable decision audit log
+      tags:
+      - decisions
+      parameters:
+      - name: ring_id
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/RingId'
+        description: Filter by ring.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        description: Page size.
+      responses:
+        '200':
+          description: Decision log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionList'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/cases:
+    get:
+      operationId: list_cases
+      summary: Closed-case repository
+      description: 'Searchable closed cases. Label counts are always exposed: false positives are never hidden.'
+      tags:
+      - cases
+      parameters:
+      - name: label
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - confirmed_mule
+          - false_positive
+          - escalated_pending
+        description: Filter by outcome label.
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 120
+        description: Free-text search over reason_text and shape_summary.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        description: Page size.
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Page offset.
+      responses:
+        '200':
+          description: Closed cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseList'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/metrics:
+    get:
+      operationId: get_metrics
+      summary: Evaluation metrics (3-arm, poisoning, DP sweep, discovery quality)
+      tags:
+      - system
+      responses:
+        '200':
+          description: metrics.json payload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationMetrics'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/stream/rings:
+    get:
+      operationId: stream_rings
+      summary: Live ring stream (SSE)
+      description: 'text/event-stream with X-Accel-Buffering: no, Cache-Control: no-cache, no-transform, Connection: keep-alive
+        and periodic keepalive frames.'
+      tags:
+      - stream
+      responses:
+        '200':
+          description: SSE stream of StreamEvent objects.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/StreamEvent'
+          headers:
+            X-Accel-Buffering:
+              schema:
+                type: string
+                const: 'no'
+            Cache-Control:
+              schema:
+                type: string
+                const: no-cache, no-transform
+            Connection:
+              schema:
+                type: string
+                const: keep-alive
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/sim/inject-ring:
+    post:
+      operationId: sim_inject_ring
+      summary: Inject a labelled synthetic mule ring (live simulation)
+      description: 'Evaluator only: requires X-FraudMesh-Role: evaluator and a matching X-Evaluator-Token. Returns HTTP 403
+        when DEMO_READ_ONLY=true.'
+      tags:
+      - sim
+      parameters:
+      - name: X-FraudMesh-Role
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - analyst
+          - lead
+          - evaluator
+        description: RBAC role of the caller.
+      - name: X-Evaluator-Token
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Evaluator token matching the server EVALUATOR_TOKEN (required for /api/sim/* and ground truth).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InjectRingRequest'
+      responses:
+        '202':
+          description: Injection accepted; the ring appears on the SSE stream.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InjectRingResponse'
+        '403':
+          description: RBAC or read-only mode failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/sim/poison:
+    post:
+      operationId: sim_poison
+      summary: Arm a malicious-bank poisoning attack
+      description: 'Evaluator only: requires X-FraudMesh-Role: evaluator and a matching X-Evaluator-Token. Returns HTTP 403
+        when DEMO_READ_ONLY=true.'
+      tags:
+      - sim
+      parameters:
+      - name: X-FraudMesh-Role
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - analyst
+          - lead
+          - evaluator
+        description: RBAC role of the caller.
+      - name: X-Evaluator-Token
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Evaluator token matching the server EVALUATOR_TOKEN (required for /api/sim/* and ground truth).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoisonRequest'
+      responses:
+        '200':
+          description: Attack armed; returns live FedAvg vs Trimmed Mean estimates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoisonResponse'
+        '403':
+          description: RBAC or read-only mode failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/sim/ground-truth/{ring_id}:
+    get:
+      operationId: sim_ground_truth
+      summary: Ground-truth record for a planted or injected ring
+      description: Evaluator only. Returns HTTP 403 when DEMO_READ_ONLY=true.
+      tags:
+      - sim
+      parameters:
+      - name: ring_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RingId'
+        description: Ring identifier.
+      - name: X-FraudMesh-Role
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - analyst
+          - lead
+          - evaluator
+        description: RBAC role of the caller.
+      - name: X-Evaluator-Token
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Evaluator token matching the server EVALUATOR_TOKEN (required for /api/sim/* and ground truth).
+      responses:
+        '200':
+          description: Ground truth.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundTruthRing'
+        '403':
+          description: RBAC failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        4XX:
+          description: Structured error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Paise:
+      type: integer
+      minimum: 0
+      description: Integer amount in paise (1 INR = 100 paise).
+    PaiseSigned:
+      type: integer
+      description: Signed integer amount in paise (used for SHAP deltas).
+    IsoUtc:
+      type: string
+      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$
+      description: ISO-8601 UTC timestamp, always ending in Z.
+    TsEpoch:
+      type: integer
+      minimum: 0
+      description: Unix epoch seconds, UTC.
+    AccountToken:
+      type: string
+      pattern: ^acc_[0-9a-f]{32}$
+      description: Salted-HMAC pseudonymous account token. Never contains raw PII.
+    RingId:
+      type: string
+      pattern: ^ring_[0-9a-f]{8,16}$
+    EdgeId:
+      type: string
+      pattern: ^edg_[0-9a-f]{8,16}$
+    TxId:
+      type: string
+      pattern: ^tx_[0-9a-f]{8,16}$
+    CaseId:
+      type: string
+      pattern: ^case_[0-9a-f]{8,16}$
+    DecisionId:
+      type: string
+      pattern: ^dec_[0-9a-f]{8,16}$
+    ReasonId:
+      type: string
+      pattern: ^rsn_[0-9a-z_]{4,40}$
+    EvidenceId:
+      type: string
+      pattern: ^evd_[0-9a-z_]{4,40}$
+    RiskScore01:
+      type: number
+      minimum: 0
+      maximum: 1
+    RingRisk:
+      type: integer
+      minimum: 0
+      maximum: 100
+      description: Parametric ring risk in [0,100], rounded from the weighted sum of risk_components.
+    Probability01:
+      type: number
+      minimum: 0
+      maximum: 1
+    HealthStatus:
+      title: HealthStatus
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+        version:
+          type: string
+          description: FraudMesh platform version (contract v1.0.0).
+        contract_version:
+          type: string
+          const: 1.0.0
+        database:
+          type: string
+          enum:
+          - sqlite
+          - postgresql
+        rings_loaded:
+          type: integer
+          minimum: 0
+        cases_indexed:
+          type: integer
+          minimum: 0
+        demo_read_only:
+          type: boolean
+        generated_at:
+          $ref: '#/components/schemas/IsoUtc'
+      required:
+      - status
+      - version
+      - contract_version
+      - database
+      - rings_loaded
+      - cases_indexed
+      - demo_read_only
+      - generated_at
+      additionalProperties: false
+    Error:
+      title: Error
+      type: object
+      description: Structured API error envelope.
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - validation_error
+              - not_found
+              - forbidden
+              - read_only_mode
+              - conflict
+              - internal_error
+            message:
+              type: string
+              minLength: 1
+            details:
+              type:
+              - object
+              - 'null'
+          required:
+          - code
+          - message
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: false
+    RiskComponents:
+      title: RiskComponents
+      type: object
+      description: The six parametric ring-risk components, each a number in [0,1]. ring_risk = round(100 * (0.25*pass_through
+        + 0.20*velocity + 0.20*cross_bank_spread + 0.15*amount_concentration + 0.10*device_correlation + 0.10*topology_match)).
+      properties:
+        pass_through:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Evidence that funds pass through accounts nearly intact (forwarding ratio 0.85-1.05 with short dwell).
+        velocity:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Transaction burst intensity relative to baseline windows.
+        cross_bank_spread:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Breadth of institutional spread of the ring (banks spanned vs configured bank count).
+        amount_concentration:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Concentration/splitting pattern of amounts (fan-out, round amounts).
+        device_correlation:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Cross-bank shared device fingerprint strength (hashed device ids only).
+        topology_match:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Similarity to known mule topologies (chain, fan-out, gather-scatter, cycle).
+      required:
+      - pass_through
+      - velocity
+      - cross_bank_spread
+      - amount_concentration
+      - device_correlation
+      - topology_match
+      additionalProperties: false
+    RingMember:
+      title: RingMember
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/AccountToken'
+        bank_id:
+          type: string
+          pattern: ^[A-F]$
+        role:
+          type: string
+          enum:
+          - entry
+          - relay
+          - branch
+          - cash_out
+        local_risk:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Local per-bank GNN fraud score.
+        global_score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Federated global score after aggregation.
+        total_in_paise:
+          type: integer
+          minimum: 0
+        total_out_paise:
+          type: integer
+          minimum: 0
+        median_dwell_sec:
+          type: number
+          minimum: 0
+          description: Median seconds between inbound credit and onward forwarding.
+        first_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        last_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        in_degree:
+          type: integer
+          minimum: 0
+        out_degree:
+          type: integer
+          minimum: 0
+        hashed_device_id:
+          type:
+          - string
+          - 'null'
+          pattern: ^dev_[0-9a-f]{16}$
+          description: Salted device fingerprint hash, never a raw device identifier.
+      required:
+      - token
+      - bank_id
+      - role
+      - local_risk
+      - global_score
+      - total_in_paise
+      - total_out_paise
+      - median_dwell_sec
+      - first_ts
+      - last_ts
+      - in_degree
+      - out_degree
+      additionalProperties: false
+    RingEdge:
+      title: RingEdge
+      type: object
+      description: A directed money-movement edge between two pseudonymous account tokens inside a ring.
+      properties:
+        edge_id:
+          $ref: '#/components/schemas/EdgeId'
+        tx_id:
+          $ref: '#/components/schemas/TxId'
+        token_u:
+          $ref: '#/components/schemas/AccountToken'
+        token_v:
+          $ref: '#/components/schemas/AccountToken'
+        bank_u:
+          type: string
+          pattern: ^[A-F]$
+        bank_v:
+          type: string
+          pattern: ^[A-F]$
+        amount_paise:
+          type: integer
+          minimum: 0
+        ts_epoch:
+          $ref: '#/components/schemas/TsEpoch'
+        ts_iso:
+          $ref: '#/components/schemas/IsoUtc'
+        channel:
+          type: string
+          enum:
+          - P2P
+          - P2M
+          - TRANSFER
+          - CASH_OUT
+          - UPI_COLLECT
+        is_cross_bank:
+          type: boolean
+        is_suspicious:
+          type: boolean
+          description: True when the edge participates in a flagged mule-like flow (pass-through or shared-device linkage).
+        forwarding_ratio:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          description: outflow/inflow ratio at token_u for this hop when measurable.
+        dwell_sec:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          description: Seconds between the triggering inflow and this outflow at token_u.
+      required:
+      - edge_id
+      - tx_id
+      - token_u
+      - token_v
+      - bank_u
+      - bank_v
+      - amount_paise
+      - ts_epoch
+      - ts_iso
+      - channel
+      - is_cross_bank
+      - is_suspicious
+      additionalProperties: false
+    LensEdge:
+      title: LensEdge
+      type: object
+      description: Edge visible through a bank lens. Endpoints are either local account tokens or ExternalCounterpartyStub
+        ids (ext_...); external-to-external edges are never included.
+      properties:
+        edge_id:
+          $ref: '#/components/schemas/EdgeId'
+        tx_id:
+          $ref: '#/components/schemas/TxId'
+        token_u:
+          type: string
+          pattern: ^(acc_[0-9a-f]{32}|ext_[0-9a-f]{8,16})$
+          description: 'Sender: account token or external stub id.'
+        token_v:
+          type: string
+          pattern: ^(acc_[0-9a-f]{32}|ext_[0-9a-f]{8,16})$
+          description: 'Receiver: account token or external stub id.'
+        bank_u:
+          type: string
+          pattern: ^[A-F]$
+        bank_v:
+          type: string
+          pattern: ^[A-F]$
+        amount_paise:
+          type: integer
+          minimum: 0
+        ts_epoch:
+          $ref: '#/components/schemas/TsEpoch'
+        ts_iso:
+          $ref: '#/components/schemas/IsoUtc'
+        channel:
+          type: string
+          enum:
+          - P2P
+          - P2M
+          - TRANSFER
+          - CASH_OUT
+          - UPI_COLLECT
+        is_cross_bank:
+          type: boolean
+        is_suspicious:
+          type: boolean
+        forwarding_ratio:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        dwell_sec:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+      required:
+      - edge_id
+      - tx_id
+      - token_u
+      - token_v
+      - bank_u
+      - bank_v
+      - amount_paise
+      - ts_epoch
+      - ts_iso
+      - channel
+      - is_cross_bank
+      - is_suspicious
+      additionalProperties: false
+    Transaction:
+      title: Transaction
+      type: object
+      description: Ledger-level transaction row as seen by the Federation Ring Registry. Only pseudonymous tokens and coarse
+        buckets cross bank boundaries.
+      properties:
+        tx_id:
+          $ref: '#/components/schemas/TxId'
+        token_u:
+          $ref: '#/components/schemas/AccountToken'
+        token_v:
+          $ref: '#/components/schemas/AccountToken'
+        bank_u:
+          type: string
+          pattern: ^[A-F]$
+        bank_v:
+          type: string
+          pattern: ^[A-F]$
+        amount_paise:
+          type: integer
+          minimum: 0
+        amount_bucket:
+          type: string
+          enum:
+          - b0_lt_1k
+          - b1_1k_10k
+          - b2_10k_1l
+          - b3_1l_10l
+          - b4_gt_10l
+          description: Coarse amount bucket shared during PSI linkage (exact amounts stay local unless both sides are ring
+            members).
+        ts_epoch:
+          $ref: '#/components/schemas/TsEpoch'
+        ts_iso:
+          $ref: '#/components/schemas/IsoUtc'
+        channel:
+          type: string
+          enum:
+          - P2P
+          - P2M
+          - TRANSFER
+          - CASH_OUT
+          - UPI_COLLECT
+        is_cross_bank:
+          type: boolean
+        ring_id:
+          oneOf:
+          - $ref: '#/components/schemas/RingId'
+          - type: 'null'
+      required:
+      - tx_id
+      - token_u
+      - token_v
+      - bank_u
+      - bank_v
+      - amount_paise
+      - amount_bucket
+      - ts_epoch
+      - ts_iso
+      - channel
+      - is_cross_bank
+      additionalProperties: false
+    EvidenceItem:
+      title: EvidenceItem
+      type: object
+      description: 'A citation-addressable fact. Narrative sentences may cite evidence_ids; every number in a sentence must
+        be derivable from the cited evidence (deterministic unit conversions only: paise->INR/L, sec->min, ratio->%).'
+      properties:
+        evidence_id:
+          $ref: '#/components/schemas/EvidenceId'
+        metric:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Machine-readable metric name, e.g. 'median_dwell_sec', 'forwarding_ratio', 'banks_spanned'.
+        value:
+          description: Numeric or string fact value.
+          type:
+          - number
+          - string
+        unit:
+          type: string
+          enum:
+          - paise
+          - sec
+          - ratio
+          - count
+          - percent
+          - INR
+          - score
+          - none
+          description: 'Unit of ''value''. Unit conversions allowed in narratives: paise->INR (x/100) or L (x/10^7), sec->min
+            (x/60), ratio->percent (x*100).'
+        subject_token:
+          oneOf:
+          - $ref: '#/components/schemas/AccountToken'
+          - type: 'null'
+        bank_id:
+          oneOf:
+          - type: string
+            pattern: ^[A-F]$
+          - type: 'null'
+        source:
+          type: string
+          enum:
+          - gnn_explainer
+          - shap
+          - ring_discovery
+          - ledger
+          - device_link
+          - rag
+          description: Provenance of the fact.
+      required:
+      - evidence_id
+      - metric
+      - value
+      - unit
+      - source
+      additionalProperties: false
+    Reason:
+      title: Reason
+      type: object
+      description: One explainability reason in the fixed 9-value taxonomy, backed by citation-addressable evidence items.
+      properties:
+        reason_id:
+          $ref: '#/components/schemas/ReasonId'
+        reason_type:
+          type: string
+          enum:
+          - RAPID_PASS_THROUGH
+          - AMOUNT_SPLITTING
+          - NEW_PAYEE_BURST
+          - FAN_IN_FAN_OUT
+          - ROUND_AMOUNT
+          - SHARED_DEVICE_CROSS_BANK
+          - DORMANT_REACTIVATION
+          - CASH_OUT_TERMINAL
+          - RING_TOPOLOGY_MATCH
+        weight:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Normalized attribution weight (GNNExplainer/SHAP fused).
+        headline:
+          type: string
+          minLength: 1
+          maxLength: 160
+        evidence:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/EvidenceItem'
+      required:
+      - reason_id
+      - reason_type
+      - weight
+      - headline
+      - evidence
+      additionalProperties: false
+    Narrative:
+      title: Narrative
+      type: object
+      description: Grounded, citation-validated narrative. Every sentence MUST carry cites[] referencing valid evidence_ids;
+        the Zero-Hallucination Validator rejects and falls back to deterministic templates otherwise.
+      properties:
+        provider:
+          type: string
+          enum:
+          - gemini
+          - anthropic
+          - openai
+          - template
+        validated:
+          type: boolean
+          description: True only when every sentence passed the Zero-Hallucination Validator.
+        fallback_used:
+          type: boolean
+          description: True when the deterministic template narrator produced the final text (e.g. after an LLM rejection
+            or offline mode).
+        sentences:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            properties:
+              sentence:
+                type: string
+                minLength: 1
+              cites:
+                type: array
+                minItems: 1
+                items:
+                  $ref: '#/components/schemas/EvidenceId'
+            required:
+            - sentence
+            - cites
+            additionalProperties: false
+        attribution_label:
+          type: string
+          description: Human-readable attribution, e.g. 'FraudMesh template narrator (offline)' or 'Gemini 2.0 Flash — validated'.
+      required:
+      - provider
+      - validated
+      - fallback_used
+      - sentences
+      - attribution_label
+      additionalProperties: false
+    Ring:
+      title: RiskRing
+      type: object
+      description: A ranked cross-institution mule-ring candidate. Rings are the unit of triage in the FraudMesh console.
+      properties:
+        ring_id:
+          $ref: '#/components/schemas/RingId'
+        rank:
+          type: integer
+          minimum: 1
+        ring_risk:
+          $ref: '#/components/schemas/RingRisk'
+        risk_band:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          - critical
+        risk_components:
+          $ref: '#/components/schemas/RiskComponents'
+        banks_spanned:
+          type: integer
+          minimum: 1
+          maximum: 6
+          description: Number of distinct institutions involved.
+        bank_ids:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+            pattern: ^[A-F]$
+          uniqueItems: true
+        member_count:
+          type: integer
+          minimum: 3
+        edge_count:
+          type: integer
+          minimum: 2
+        total_flow_paise:
+          $ref: '#/components/schemas/Paise'
+        first_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        last_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        duration_sec:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - open
+          - in_review
+          - confirmed_mule
+          - false_positive
+          - escalated_pending
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 220
+          description: One-line Newsreader summary for the queue.
+        recommended_action:
+          type: string
+          enum:
+          - freeze_account
+          - escalate_to_team
+          - dismiss_alert
+          description: Model recommendation only. Human-in-the-loop decides; the platform never auto-blocks.
+        is_cross_institution:
+          type: boolean
+        topology:
+          type: string
+          enum:
+          - chain
+          - fan_out
+          - fan_in
+          - gather_scatter
+          - scatter_gather
+          - cycle
+          - stack
+          - mixed
+        created_at:
+          $ref: '#/components/schemas/IsoUtc'
+        updated_at:
+          $ref: '#/components/schemas/IsoUtc'
+      required:
+      - ring_id
+      - rank
+      - ring_risk
+      - risk_band
+      - risk_components
+      - banks_spanned
+      - bank_ids
+      - member_count
+      - edge_count
+      - total_flow_paise
+      - first_ts
+      - last_ts
+      - duration_sec
+      - status
+      - summary
+      - recommended_action
+      - is_cross_institution
+      - topology
+      - created_at
+      - updated_at
+      additionalProperties: false
+    RingDetail:
+      title: RingDetail
+      type: object
+      description: 'Full federation-view detail of one ring: members, edges, transactions, top reasons and grounded narrative.'
+      properties:
+        ring:
+          $ref: '#/components/schemas/Ring'
+        members:
+          type: array
+          minItems: 3
+          items:
+            $ref: '#/components/schemas/RingMember'
+        edges:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/RingEdge'
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        reasons:
+          type: array
+          minItems: 1
+          maxItems: 9
+          items:
+            $ref: '#/components/schemas/Reason'
+          description: Top reasons ranked by weight (max 5 surfaced by default in the UI, up to 9 stored).
+        narrative:
+          $ref: '#/components/schemas/Narrative'
+        decision_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+      required:
+      - ring
+      - members
+      - edges
+      - transactions
+      - reasons
+      - narrative
+      - decision_history
+      additionalProperties: false
+    RingList:
+      title: RingList
+      type: object
+      properties:
+        rings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ring'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          minimum: 0
+      required:
+      - rings
+      - total
+      - limit
+      - offset
+      additionalProperties: false
+    ExternalCounterpartyStub:
+      title: ExternalCounterpartyStub
+      type: object
+      description: Privacy-redacted placeholder for an account belonging to another bank. No internal transactions, SHAP details,
+        or raw identifiers are ever exposed cross-bank.
+      properties:
+        stub_id:
+          type: string
+          pattern: ^ext_[0-9a-f]{8,16}$
+        bank_id:
+          type: string
+          pattern: ^[A-F]$
+        privacy_redacted:
+          type: boolean
+          const: true
+        local_risk:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+          description: Only a coarse risk score published to the federation is visible; never SHAP detail.
+      required:
+      - stub_id
+      - bank_id
+      - privacy_redacted
+      additionalProperties: false
+    RingLens:
+      title: RingLens
+      type: object
+      description: Privacy-preserving single-bank perspective of a ring. External counterparties are replaced by ExternalCounterpartyStub
+        nodes; external-to-external edges are hidden; fragmented_components_count quantifies the fragmentation.
+      properties:
+        ring_id:
+          $ref: '#/components/schemas/RingId'
+        perspective_bank:
+          type: string
+          pattern: ^[A-F]$
+        view:
+          type: string
+          enum:
+          - federation
+          - bank
+          description: '''federation'' shows the full ring (evaluator/lead only); ''bank'' shows the privacy-redacted lens.'
+        nodes:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/RingMember'
+            - $ref: '#/components/schemas/ExternalCounterpartyStub'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/LensEdge'
+        fragmented_components_count:
+          type: integer
+          minimum: 1
+          description: Number of weakly connected components visible from this bank's lens after redaction.
+        privacy_redacted:
+          type: boolean
+        banner:
+          type: string
+          description: Fragmentation/privacy banner text shown to the analyst.
+        hidden_edge_count:
+          type: integer
+          minimum: 0
+          description: External-to-external edges withheld from this lens.
+      required:
+      - ring_id
+      - perspective_bank
+      - view
+      - nodes
+      - edges
+      - fragmented_components_count
+      - privacy_redacted
+      - banner
+      - hidden_edge_count
+      additionalProperties: false
+    AccountProfile:
+      title: AccountProfile
+      type: object
+      description: Pseudonymous account profile. When requested with perspective_bank different from the account's home bank,
+        internal detail is replaced with privacy_redacted stubs.
+      properties:
+        token:
+          $ref: '#/components/schemas/AccountToken'
+        bank_id:
+          type: string
+          pattern: ^[A-F]$
+        perspective_bank:
+          type: string
+          pattern: ^[A-F]$
+        privacy_redacted:
+          type: boolean
+        local_risk:
+          type: number
+          minimum: 0
+          maximum: 1
+        global_score:
+          type: number
+          minimum: 0
+          maximum: 1
+        risk_band:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          - critical
+        role:
+          type:
+          - string
+          - 'null'
+          enum:
+          - entry
+          - relay
+          - branch
+          - cash_out
+          - null
+        ring_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/RingId'
+        node_features:
+          type: object
+          description: The 12 engineered node features (names frozen in ml/data_prep/graph_builder.py).
+          properties:
+            in_degree_log:
+              type: number
+            out_degree_log:
+              type: number
+            total_in_paise_log:
+              type: number
+            total_out_paise_log:
+              type: number
+            flow_through_ratio:
+              type: number
+            median_dwell_sec_norm:
+              type: number
+            velocity_1h_peak:
+              type: number
+            velocity_24h_mean:
+              type: number
+            new_payee_ratio:
+              type: number
+            round_amount_ratio:
+              type: number
+            cross_bank_edge_ratio:
+              type: number
+            cash_out_terminal_flag:
+              type: number
+          required:
+          - in_degree_log
+          - out_degree_log
+          - total_in_paise_log
+          - total_out_paise_log
+          - flow_through_ratio
+          - median_dwell_sec_norm
+          - velocity_1h_peak
+          - velocity_24h_mean
+          - new_payee_ratio
+          - round_amount_ratio
+          - cross_bank_edge_ratio
+          - cash_out_terminal_flag
+          additionalProperties: false
+        shap_attribution:
+          type: array
+          description: Diverging SHAP feature attributions for the local classifier head. Hidden for external perspectives.
+          items:
+            type: object
+            properties:
+              feature:
+                type: string
+              value:
+                type: number
+              shap_value:
+                type: number
+            required:
+            - feature
+            - value
+            - shap_value
+            additionalProperties: false
+        total_in_paise:
+          type: integer
+          minimum: 0
+        total_out_paise:
+          type: integer
+          minimum: 0
+        first_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        last_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        federation_badges:
+          type: array
+          items:
+            type: string
+            enum:
+            - cross_bank_counterparties
+            - shared_device_cross_bank
+            - psi_linked
+            - high_velocity
+            - cash_out_terminal
+        counterparties:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/AccountToken'
+            - $ref: '#/components/schemas/ExternalCounterpartyStub'
+        privacy_notice:
+          type:
+          - string
+          - 'null'
+          description: Redaction notice shown when cross-bank perspective limits detail.
+      required:
+      - token
+      - bank_id
+      - perspective_bank
+      - privacy_redacted
+      - local_risk
+      - global_score
+      - risk_band
+      - ring_ids
+      - node_features
+      - total_in_paise
+      - total_out_paise
+      - first_ts
+      - last_ts
+      - federation_badges
+      - counterparties
+      additionalProperties: false
+    Decision:
+      title: Decision
+      type: object
+      description: Human analyst decision. Stored in a strictly append-only table (DB triggers reject UPDATE/DELETE). New
+        decisions supersede earlier ones via supersedes_decision_id.
+      properties:
+        decision_id:
+          $ref: '#/components/schemas/DecisionId'
+        ring_id:
+          $ref: '#/components/schemas/RingId'
+        action:
+          type: string
+          enum:
+          - freeze_account
+          - escalate_to_team
+          - dismiss_alert
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: Mandatory human rationale, at least 10 characters.
+        actor_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Analyst identifier supplied with the request (X-FraudMesh-Actor).
+        actor_role:
+          type: string
+          enum:
+          - analyst
+          - lead
+          - evaluator
+        model_recommendation:
+          type: string
+          enum:
+          - freeze_account
+          - escalate_to_team
+          - dismiss_alert
+        supersedes_decision_id:
+          oneOf:
+          - $ref: '#/components/schemas/DecisionId'
+          - type: 'null'
+        created_at:
+          $ref: '#/components/schemas/IsoUtc'
+        immutable:
+          type: boolean
+          const: true
+          description: Always true; the audit table blocks UPDATE and DELETE at the database level.
+      required:
+      - decision_id
+      - ring_id
+      - action
+      - reason
+      - actor_id
+      - actor_role
+      - model_recommendation
+      - supersedes_decision_id
+      - created_at
+      - immutable
+      additionalProperties: false
+    DecisionCreate:
+      title: DecisionCreate
+      type: object
+      description: Analyst decision submission. reason must be >= 10 characters. Written to the append-only decisions table.
+      properties:
+        action:
+          type: string
+          enum:
+          - freeze_account
+          - escalate_to_team
+          - dismiss_alert
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        actor_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        model_recommendation:
+          oneOf:
+          - type: string
+            enum:
+            - freeze_account
+            - escalate_to_team
+            - dismiss_alert
+          - type: 'null'
+        supersedes_decision_id:
+          oneOf:
+          - $ref: '#/components/schemas/DecisionId'
+          - type: 'null'
+      required:
+      - action
+      - reason
+      - actor_id
+      additionalProperties: false
+    DecisionList:
+      title: DecisionList
+      type: object
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - decisions
+      - total
+      additionalProperties: false
+    ClosedCase:
+      title: ClosedCase
+      type: object
+      description: 'A closed investigation case, indexed in the FAISS RAG store. False positives are never hidden: the corpus
+        contains 120 confirmed_mule, 80 false_positive and 20 escalated_pending cases by construction.'
+      properties:
+        case_id:
+          $ref: '#/components/schemas/CaseId'
+        ring_id:
+          $ref: '#/components/schemas/RingId'
+        label:
+          type: string
+          enum:
+          - confirmed_mule
+          - false_positive
+          - escalated_pending
+        outcome_action:
+          type: string
+          enum:
+          - freeze_account
+          - escalate_to_team
+          - dismiss_alert
+        decided_by:
+          type: string
+          minLength: 1
+        decided_at:
+          $ref: '#/components/schemas/IsoUtc'
+        reason_text:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        ring_risk:
+          $ref: '#/components/schemas/RingRisk'
+        banks_spanned:
+          type: integer
+          minimum: 1
+          maximum: 6
+        member_count:
+          type: integer
+          minimum: 1
+        total_flow_paise:
+          $ref: '#/components/schemas/Paise'
+        topology:
+          type: string
+          enum:
+          - chain
+          - fan_out
+          - fan_in
+          - gather_scatter
+          - scatter_gather
+          - cycle
+          - stack
+          - mixed
+        shape_summary:
+          type: string
+          maxLength: 220
+          description: Short shape descriptor used by the 'Compare shapes' mini-graph.
+        top_reason_types:
+          type: array
+          maxItems: 9
+          items:
+            type: string
+            enum:
+            - RAPID_PASS_THROUGH
+            - AMOUNT_SPLITTING
+            - NEW_PAYEE_BURST
+            - FAN_IN_FAN_OUT
+            - ROUND_AMOUNT
+            - SHARED_DEVICE_CROSS_BANK
+            - DORMANT_REACTIVATION
+            - CASH_OUT_TERMINAL
+            - RING_TOPOLOGY_MATCH
+        created_at:
+          $ref: '#/components/schemas/IsoUtc'
+      required:
+      - case_id
+      - ring_id
+      - label
+      - outcome_action
+      - decided_by
+      - decided_at
+      - reason_text
+      - ring_risk
+      - banks_spanned
+      - member_count
+      - total_flow_paise
+      - topology
+      - shape_summary
+      - top_reason_types
+      - created_at
+      additionalProperties: false
+    CaseList:
+      title: CaseList
+      type: object
+      properties:
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClosedCase'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          minimum: 0
+        label_counts:
+          type: object
+          description: Corpus composition — false positives are never hidden.
+          properties:
+            confirmed_mule:
+              type: integer
+              minimum: 0
+            false_positive:
+              type: integer
+              minimum: 0
+            escalated_pending:
+              type: integer
+              minimum: 0
+          required:
+          - confirmed_mule
+          - false_positive
+          - escalated_pending
+          additionalProperties: false
+      required:
+      - cases
+      - total
+      - limit
+      - offset
+      - label_counts
+      additionalProperties: false
+    SimilarCaseResult:
+      title: SimilarCaseResult
+      type: object
+      description: One FAISS RAG retrieval result with cosine similarity and a lightweight shape description for side-by-side
+        comparison.
+      properties:
+        case:
+          $ref: '#/components/schemas/ClosedCase'
+        similarity:
+          type: number
+          minimum: 0
+          maximum: 1
+        match_reason:
+          type: string
+          maxLength: 220
+          description: Why this closed case is considered similar (shared topology/reason overlap).
+        shape_nodes:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              bank_id:
+                type: string
+                pattern: ^[A-F]$
+              role:
+                type: string
+                enum:
+                - entry
+                - relay
+                - branch
+                - cash_out
+            required:
+            - id
+            - bank_id
+            - role
+            additionalProperties: false
+        shape_edges:
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+              target:
+                type: string
+              is_cross_bank:
+                type: boolean
+            required:
+            - source
+            - target
+            - is_cross_bank
+            additionalProperties: false
+      required:
+      - case
+      - similarity
+      - match_reason
+      - shape_nodes
+      - shape_edges
+      additionalProperties: false
+    SimilarCaseList:
+      title: SimilarCaseList
+      type: object
+      properties:
+        ring_id:
+          $ref: '#/components/schemas/RingId'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimilarCaseResult'
+      required:
+      - ring_id
+      - results
+      additionalProperties: false
+    EvaluationMetrics:
+      title: EvaluationMetrics
+      type: object
+      description: data/processed/metrics.json — full multi-seed evaluation payload backing the /trust page. All numbers are
+        computed by ml/federation/runner.py and ml/ring_discovery/ring_eval.py; nothing is hard-coded.
+      properties:
+        generated_at:
+          $ref: '#/components/schemas/IsoUtc'
+        config:
+          type: object
+          properties:
+            num_banks:
+              type: integer
+              minimum: 2
+              maximum: 6
+            num_accounts:
+              type: integer
+              minimum: 1
+            num_transactions:
+              type: integer
+              minimum: 1
+            planted_rings:
+              type: integer
+              minimum: 0
+            dirichlet_alpha:
+              type: number
+              exclusiveMinimum: 0
+            fl_rounds:
+              type: integer
+              minimum: 1
+            local_epochs:
+              type: integer
+              minimum: 1
+            seeds:
+              type: array
+              minItems: 1
+              items:
+                type: integer
+            epsilon_budgets:
+              type: array
+              items:
+                type:
+                - number
+                - string
+                description: Finite epsilon values or 'inf' for the no-DP arm.
+            model_family:
+              type: string
+              enum:
+              - private_graphsage
+              - private_gatv2
+          required:
+          - num_banks
+          - num_accounts
+          - num_transactions
+          - planted_rings
+          - dirichlet_alpha
+          - fl_rounds
+          - local_epochs
+          - seeds
+          - epsilon_budgets
+          - model_family
+          additionalProperties: false
+        three_arm:
+          type: object
+          properties:
+            arms:
+              type: array
+              minItems: 3
+              maxItems: 3
+              items:
+                type: object
+                properties:
+                  arm:
+                    type: string
+                    enum:
+                    - A_isolated
+                    - B_fedavg
+                    - C_fraudmesh_robust_dp
+                  aggregation:
+                    type: string
+                    enum:
+                    - fedavg
+                    - krum
+                    - multi_krum
+                    - fed_trimmed_avg
+                    - none
+                  privacy_mode:
+                    type: string
+                    enum:
+                    - two_tier_dp
+                    - no_dp
+                  epsilon:
+                    type:
+                    - number
+                    - string
+                  ring_recall:
+                    type: object
+                    properties:
+                      by_banks_spanned:
+                        type: object
+                        properties:
+                          '1':
+                            $ref: '#/components/schemas/MeanStd'
+                          '2':
+                            $ref: '#/components/schemas/MeanStd'
+                          3+:
+                            $ref: '#/components/schemas/MeanStd'
+                        required:
+                        - '1'
+                        - '2'
+                        - 3+
+                        additionalProperties: false
+                      overall:
+                        $ref: '#/components/schemas/MeanStd'
+                    required:
+                    - by_banks_spanned
+                    - overall
+                    additionalProperties: false
+                  ring_precision:
+                    $ref: '#/components/schemas/MeanStd'
+                  ring_f1:
+                    $ref: '#/components/schemas/MeanStd'
+                  member_purity:
+                    $ref: '#/components/schemas/MeanStd'
+                  median_time_to_detect_sec:
+                    $ref: '#/components/schemas/MeanStd'
+                  auroc:
+                    $ref: '#/components/schemas/MeanStd'
+                required:
+                - arm
+                - aggregation
+                - privacy_mode
+                - epsilon
+                - ring_recall
+                - ring_precision
+                - ring_f1
+                - member_purity
+                - median_time_to_detect_sec
+                - auroc
+                additionalProperties: false
+          required:
+          - arms
+          additionalProperties: false
+        poisoning:
+          type: object
+          description: Malicious-bank (Bank B) poisoning stress results per attack type and aggregation strategy.
+          properties:
+            compromised_bank:
+              type: string
+              pattern: ^[A-F]$
+            attacks:
+              type: array
+              items:
+                type: object
+                properties:
+                  attack:
+                    type: string
+                    enum:
+                    - signflip
+                    - label_flip
+                    - scaled_replacement
+                  curves:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        aggregation:
+                          type: string
+                          enum:
+                          - fedavg
+                          - krum
+                          - multi_krum
+                          - fed_trimmed_avg
+                        by_round:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              round:
+                                type: integer
+                                minimum: 1
+                              auroc:
+                                type: number
+                              attack_success_rate:
+                                type: number
+                                minimum: 0
+                                maximum: 1
+                            required:
+                            - round
+                            - auroc
+                            - attack_success_rate
+                            additionalProperties: false
+                      required:
+                      - aggregation
+                      - by_round
+                      additionalProperties: false
+                required:
+                - attack
+                - curves
+                additionalProperties: false
+          required:
+          - compromised_bank
+          - attacks
+          additionalProperties: false
+        privacy_tradeoff:
+          type: array
+          minItems: 5
+          items:
+            type: object
+            properties:
+              epsilon:
+                type:
+                - number
+                - string
+              delta:
+                type: number
+              auroc:
+                $ref: '#/components/schemas/MeanStd'
+              ring_recall_overall:
+                $ref: '#/components/schemas/MeanStd'
+              head_grad_norm_clip:
+                type: number
+              encoder_clip_norm:
+                type: number
+            required:
+            - epsilon
+            - delta
+            - auroc
+            - ring_recall_overall
+            - head_grad_norm_clip
+            - encoder_clip_norm
+            additionalProperties: false
+        discovery_quality:
+          type: object
+          properties:
+            ring_precision:
+              type: number
+            ring_recall:
+              type: number
+            ring_f1:
+              type: number
+            member_purity:
+              type: number
+            median_time_to_detect_sec:
+              type: number
+            louvain_ablation:
+              type: object
+              properties:
+                ring_precision:
+                  type: number
+                ring_recall:
+                  type: number
+                ring_f1:
+                  type: number
+                member_purity:
+                  type: number
+              required:
+              - ring_precision
+              - ring_recall
+              - ring_f1
+              - member_purity
+              additionalProperties: false
+          required:
+          - ring_precision
+          - ring_recall
+          - ring_f1
+          - member_purity
+          - median_time_to_detect_sec
+          - louvain_ablation
+          additionalProperties: false
+        per_bank_uplift:
+          type: array
+          description: 'Table III: isolated vs federated per-bank AUROC uplift.'
+          items:
+            type: object
+            properties:
+              bank_id:
+                type: string
+                pattern: ^[A-F]$
+              bank_name:
+                type: string
+              accounts:
+                type: integer
+                minimum: 1
+              fraud_rate:
+                type: number
+                minimum: 0
+                maximum: 1
+              isolated_auroc:
+                $ref: '#/components/schemas/MeanStd'
+              federated_auroc:
+                $ref: '#/components/schemas/MeanStd'
+              uplift:
+                $ref: '#/components/schemas/MeanStd'
+            required:
+            - bank_id
+            - bank_name
+            - accounts
+            - fraud_rate
+            - isolated_auroc
+            - federated_auroc
+            - uplift
+            additionalProperties: false
+      required:
+      - generated_at
+      - config
+      - three_arm
+      - poisoning
+      - privacy_tradeoff
+      - discovery_quality
+      - per_bank_uplift
+      additionalProperties: false
+    GroundTruthRing:
+      title: GroundTruthRing
+      type: object
+      description: 'Evaluator-only ground truth for a planted or injected ring. Protected by RBAC (X-FraudMesh-Role: evaluator
+        + X-Evaluator-Token).'
+      properties:
+        ring_id:
+          $ref: '#/components/schemas/RingId'
+        source:
+          type: string
+          enum:
+          - planted_synthetic
+          - paysim_injected
+          - live_injected
+          - ibm_aml_native
+        topology:
+          type: string
+          enum:
+          - chain
+          - fan_out
+          - fan_in
+          - gather_scatter
+          - scatter_gather
+          - cycle
+          - stack
+          - mixed
+        member_tokens:
+          type: array
+          minItems: 3
+          items:
+            $ref: '#/components/schemas/AccountToken'
+        banks_spanned:
+          type: integer
+          minimum: 1
+          maximum: 6
+        total_flow_paise:
+          $ref: '#/components/schemas/Paise'
+        first_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        last_ts:
+          $ref: '#/components/schemas/IsoUtc'
+        dwell_range_sec:
+          type: object
+          properties:
+            min:
+              type: number
+              minimum: 0
+            max:
+              type: number
+              minimum: 0
+          required:
+          - min
+          - max
+          additionalProperties: false
+        forwarding_ratio_range:
+          type: object
+          properties:
+            min:
+              type: number
+              minimum: 0
+            max:
+              type: number
+              minimum: 0
+          required:
+          - min
+          - max
+          additionalProperties: false
+        label:
+          type: string
+          enum:
+          - mule_ring
+          - benign_cluster
+      required:
+      - ring_id
+      - source
+      - topology
+      - member_tokens
+      - banks_spanned
+      - total_flow_paise
+      - first_ts
+      - last_ts
+      - dwell_range_sec
+      - forwarding_ratio_range
+      - label
+      additionalProperties: false
+    StreamEvent:
+      title: StreamEvent
+      type: object
+      description: Server-sent event payload for GET /api/stream/rings. The SSE frame's `event` field carries the type; `data`
+        is this JSON object.
+      properties:
+        type:
+          type: string
+          enum:
+          - ring_created
+          - ring_updated
+          - decision_recorded
+          - poison_update
+          - keepalive
+        ts_iso:
+          $ref: '#/components/schemas/IsoUtc'
+        ring_id:
+          oneOf:
+          - $ref: '#/components/schemas/RingId'
+          - type: 'null'
+        ring:
+          oneOf:
+          - $ref: '#/components/schemas/Ring'
+          - type: 'null'
+        message:
+          type: string
+      required:
+      - type
+      - ts_iso
+      - ring_id
+      - message
+      additionalProperties: false
+    InjectRingRequest:
+      type: object
+      description: Evaluator-only request to inject a synthetic labelled mule ring into the live simulation stream.
+      properties:
+        topology:
+          type: string
+          enum:
+          - chain
+          - fan_out
+          - gather_scatter
+          - cycle
+        banks_spanned:
+          type: integer
+          minimum: 2
+          maximum: 6
+        member_count:
+          type: integer
+          minimum: 3
+          maximum: 20
+        total_flow_paise:
+          type: integer
+          minimum: 100000
+        dwell_sec:
+          type: integer
+          minimum: 30
+          maximum: 1800
+          description: Per-hop dwell time for the injected chain.
+        ring_risk_target:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+      - topology
+      - banks_spanned
+      - member_count
+      - total_flow_paise
+      additionalProperties: false
+    InjectRingResponse:
+      type: object
+      properties:
+        ring_id:
+          oneOf:
+          - $ref: '#/components/schemas/RingId'
+          - type: 'null'
+        accepted:
+          type: boolean
+        message:
+          type: string
+      required:
+      - accepted
+      - ring_id
+      - message
+      additionalProperties: false
+    PoisonRequest:
+      type: object
+      description: Evaluator-only request to arm a malicious-bank poisoning attack against the live federated aggregation.
+      properties:
+        attack:
+          type: string
+          enum:
+          - signflip
+          - label_flip
+          - scaled_replacement
+        compromised_bank:
+          type: string
+          pattern: ^[A-F]$
+        intensity:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Attack intensity multiplier (0 disables the attack).
+      required:
+      - attack
+      - compromised_bank
+      - intensity
+      additionalProperties: false
+    PoisonResponse:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+        attack:
+          type: string
+          enum:
+          - signflip
+          - label_flip
+          - scaled_replacement
+        compromised_bank:
+          type: string
+          pattern: ^[A-F]$
+        intensity:
+          type: number
+        fedavg_auroc_estimate:
+          type: number
+          minimum: 0
+          maximum: 1
+        trimmed_mean_auroc_estimate:
+          type: number
+          minimum: 0
+          maximum: 1
+        message:
+          type: string
+      required:
+      - accepted
+      - attack
+      - compromised_bank
+      - intensity
+      - fedavg_auroc_estimate
+      - trimmed_mean_auroc_estimate
+      - message
+      additionalProperties: false
+    MeanStd:
+      type: object
+      properties:
+        mean:
+          type: number
+        std:
+          type: number
+          minimum: 0
+      required:
+      - mean
+      - std
+      additionalProperties: false
+  securitySchemes:
+    RoleHeader:
+      type: apiKey
+      in: header
+      name: X-FraudMesh-Role
+      description: 'RBAC role: analyst | lead | evaluator.'
+    EvaluatorToken:
+      type: apiKey
+      in: header
+      name: X-Evaluator-Token
+      description: Shared evaluator secret for simulation endpoints.

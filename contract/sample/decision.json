@@ -1,0 +1,12 @@
+{
+  "decision_id": "dec_7b3c1d9e5a4f",
+  "ring_id": "ring_9f2c41a0b7d3",
+  "action": "freeze_account",
+  "reason": "Entry account forwarded ₹4.82L out of ₹4.825L received within 11 minutes to two cross-bank payees sharing one device fingerprint. Recommend freeze pending MLAT confirmation.",
+  "actor_id": "analyst_priya",
+  "actor_role": "analyst",
+  "model_recommendation": "freeze_account",
+  "supersedes_decision_id": null,
+  "created_at": "2026-12-09T10:12:00Z",
+  "immutable": true
+}

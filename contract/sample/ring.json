@@ -1,0 +1,33 @@
+{
+  "ring_id": "ring_9f2c41a0b7d3",
+  "rank": 1,
+  "ring_risk": 87,
+  "risk_band": "critical",
+  "risk_components": {
+    "pass_through": 0.92,
+    "velocity": 0.85,
+    "cross_bank_spread": 1.0,
+    "amount_concentration": 0.7,
+    "device_correlation": 0.75,
+    "topology_match": 0.88
+  },
+  "banks_spanned": 3,
+  "bank_ids": [
+    "A",
+    "B",
+    "C"
+  ],
+  "member_count": 5,
+  "edge_count": 6,
+  "total_flow_paise": 482500000,
+  "first_ts": "2026-12-08T18:12:44Z",
+  "last_ts": "2026-12-08T18:41:02Z",
+  "duration_sec": 1698,
+  "status": "open",
+  "summary": "Three-bank chain moved ₹48.25L through five accounts with median dwell 11 minutes and near-intact forwarding.",
+  "recommended_action": "freeze_account",
+  "is_cross_institution": true,
+  "topology": "chain",
+  "created_at": "2026-12-09T09:00:00Z",
+  "updated_at": "2026-12-09T09:00:00Z"
+}

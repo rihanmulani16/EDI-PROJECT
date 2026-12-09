@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/external_stub.schema.json",
+  "title": "ExternalCounterpartyStub",
+  "type": "object",
+  "description": "Privacy-redacted placeholder for an account belonging to another bank. No internal transactions, SHAP details, or raw identifiers are ever exposed cross-bank.",
+  "properties": {
+    "stub_id": {
+      "type": "string",
+      "pattern": "^ext_[0-9a-f]{8,16}$"
+    },
+    "bank_id": { "type": "string", "pattern": "^[A-F]$" },
+    "privacy_redacted": {
+      "type": "boolean",
+      "const": true
+    },
+    "local_risk": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Only a coarse risk score published to the federation is visible; never SHAP detail."
+    }
+  },
+  "required": ["stub_id", "bank_id", "privacy_redacted"],
+  "additionalProperties": false
+}

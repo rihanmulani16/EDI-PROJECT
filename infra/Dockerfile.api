@@ -1,0 +1,20 @@
+# FraudMesh API image — FastAPI + seeded evaluation artifacts
+FROM python:3.11-slim
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+
+# CPU-only torch keeps the image ~2GB smaller than the CUDA wheel
+COPY requirements.txt .
+RUN pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu \
+    && pip install -r requirements.txt
+
+COPY ml/ ml/
+COPY api/ api/
+COPY contract/ contract/
+
+# Pre-generate the processed corpus at build time so containers boot instantly
+RUN python -m ml.export_parquet --quick --out data/processed
+
+EXPOSE 8000
+CMD ["sh", "-c", "cd api && uvicorn app.main:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]

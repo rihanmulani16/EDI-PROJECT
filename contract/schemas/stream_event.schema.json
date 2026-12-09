@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/stream_event.schema.json",
+  "title": "StreamEvent",
+  "type": "object",
+  "description": "Server-sent event payload for GET /api/stream/rings. The SSE frame's `event` field carries the type; `data` is this JSON object.",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["ring_created", "ring_updated", "decision_recorded", "poison_update", "keepalive"]
+    },
+    "ts_iso": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "ring_id": {
+      "oneOf": [
+        { "$ref": "common.schema.json#/$defs/ring_id" },
+        { "type": "null" }
+      ]
+    },
+    "ring": {
+      "oneOf": [
+        { "$ref": "ring.schema.json" },
+        { "type": "null" }
+      ]
+    },
+    "message": { "type": "string" }
+  },
+  "required": ["type", "ts_iso", "ring_id", "message"],
+  "additionalProperties": false
+}

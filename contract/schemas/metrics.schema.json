@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/metrics.schema.json",
+  "title": "EvaluationMetrics",
+  "type": "object",
+  "description": "data/processed/metrics.json — full multi-seed evaluation payload backing the /trust page. All numbers are computed by ml/federation/runner.py and ml/ring_discovery/ring_eval.py; nothing is hard-coded.",
+  "properties": {
+    "generated_at": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "config": {
+      "type": "object",
+      "properties": {
+        "num_banks": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "num_accounts": { "type": "integer", "minimum": 1 },
+        "num_transactions": { "type": "integer", "minimum": 1 },
+        "planted_rings": { "type": "integer", "minimum": 0 },
+        "dirichlet_alpha": { "type": "number", "exclusiveMinimum": 0 },
+        "fl_rounds": { "type": "integer", "minimum": 1 },
+        "local_epochs": { "type": "integer", "minimum": 1 },
+        "seeds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer" }
+        },
+        "epsilon_budgets": {
+          "type": "array",
+          "items": {
+            "type": ["number", "string"],
+            "description": "Finite epsilon values or 'inf' for the no-DP arm."
+          }
+        },
+        "model_family": {
+          "type": "string",
+          "enum": ["private_graphsage", "private_gatv2"]
+        }
+      },
+      "required": [
+        "num_banks",
+        "num_accounts",
+        "num_transactions",
+        "planted_rings",
+        "dirichlet_alpha",
+        "fl_rounds",
+        "local_epochs",
+        "seeds",
+        "epsilon_budgets",
+        "model_family"
+      ],
+      "additionalProperties": false
+    },
+    "three_arm": {
+      "type": "object",
+      "properties": {
+        "arms": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "arm": {
+                "type": "string",
+                "enum": ["A_isolated", "B_fedavg", "C_fraudmesh_robust_dp"]
+              },
+              "aggregation": {
+                "type": "string",
+                "enum": ["fedavg", "krum", "multi_krum", "fed_trimmed_avg", "none"]
+              },
+              "privacy_mode": {
+                "type": "string",
+                "enum": ["two_tier_dp", "no_dp"]
+              },
+              "epsilon": { "type": ["number", "string"] },
+              "ring_recall": {
+                "type": "object",
+                "properties": {
+                  "by_banks_spanned": {
+                    "type": "object",
+                    "properties": {
+                      "1": { "$ref": "#/$defs/mean_std" },
+                      "2": { "$ref": "#/$defs/mean_std" },
+                      "3+": { "$ref": "#/$defs/mean_std" }
+                    },
+                    "required": ["1", "2", "3+"],
+                    "additionalProperties": false
+                  },
+                  "overall": { "$ref": "#/$defs/mean_std" }
+                },
+                "required": ["by_banks_spanned", "overall"],
+                "additionalProperties": false
+              },
+              "ring_precision": { "$ref": "#/$defs/mean_std" },
+              "ring_f1": { "$ref": "#/$defs/mean_std" },
+              "member_purity": { "$ref": "#/$defs/mean_std" },
+              "median_time_to_detect_sec": { "$ref": "#/$defs/mean_std" },
+              "auroc": { "$ref": "#/$defs/mean_std" }
+            },
+            "required": [
+              "arm",
+              "aggregation",
+              "privacy_mode",
+              "epsilon",
+              "ring_recall",
+              "ring_precision",
+              "ring_f1",
+              "member_purity",
+              "median_time_to_detect_sec",
+              "auroc"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["arms"],
+      "additionalProperties": false
+    },
+    "poisoning": {
+      "type": "object",
+      "description": "Malicious-bank (Bank B) poisoning stress results per attack type and aggregation strategy.",
+      "properties": {
+        "compromised_bank": { "type": "string", "pattern": "^[A-F]$" },
+        "attacks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attack": {
+                "type": "string",
+                "enum": ["signflip", "label_flip", "scaled_replacement"]
+              },
+              "curves": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "aggregation": {
+                      "type": "string",
+                      "enum": ["fedavg", "krum", "multi_krum", "fed_trimmed_avg"]
+                    },
+                    "by_round": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "round": { "type": "integer", "minimum": 1 },
+                          "auroc": { "type": "number" },
+                          "attack_success_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+                        },
+                        "required": ["round", "auroc", "attack_success_rate"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["aggregation", "by_round"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["attack", "curves"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["compromised_bank", "attacks"],
+      "additionalProperties": false
+    },
+    "privacy_tradeoff": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "epsilon": { "type": ["number", "string"] },
+          "delta": { "type": "number" },
+          "auroc": { "$ref": "#/$defs/mean_std" },
+          "ring_recall_overall": { "$ref": "#/$defs/mean_std" },
+          "head_grad_norm_clip": { "type": "number" },
+          "encoder_clip_norm": { "type": "number" }
+        },
+        "required": [
+          "epsilon",
+          "delta",
+          "auroc",
+          "ring_recall_overall",
+          "head_grad_norm_clip",
+          "encoder_clip_norm"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "discovery_quality": {
+      "type": "object",
+      "properties": {
+        "ring_precision": { "type": "number" },
+        "ring_recall": { "type": "number" },
+        "ring_f1": { "type": "number" },
+        "member_purity": { "type": "number" },
+        "median_time_to_detect_sec": { "type": "number" },
+        "louvain_ablation": {
+          "type": "object",
+          "properties": {
+            "ring_precision": { "type": "number" },
+            "ring_recall": { "type": "number" },
+            "ring_f1": { "type": "number" },
+            "member_purity": { "type": "number" }
+          },
+          "required": ["ring_precision", "ring_recall", "ring_f1", "member_purity"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "ring_precision",
+        "ring_recall",
+        "ring_f1",
+        "member_purity",
+        "median_time_to_detect_sec",
+        "louvain_ablation"
+      ],
+      "additionalProperties": false
+    },
+    "per_bank_uplift": {
+      "type": "array",
+      "description": "Table III: isolated vs federated per-bank AUROC uplift.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "bank_id": { "type": "string", "pattern": "^[A-F]$" },
+          "bank_name": { "type": "string" },
+          "accounts": { "type": "integer", "minimum": 1 },
+          "fraud_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "isolated_auroc": { "$ref": "#/$defs/mean_std" },
+          "federated_auroc": { "$ref": "#/$defs/mean_std" },
+          "uplift": { "$ref": "#/$defs/mean_std" }
+        },
+        "required": [
+          "bank_id",
+          "bank_name",
+          "accounts",
+          "fraud_rate",
+          "isolated_auroc",
+          "federated_auroc",
+          "uplift"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "generated_at",
+    "config",
+    "three_arm",
+    "poisoning",
+    "privacy_tradeoff",
+    "discovery_quality",
+    "per_bank_uplift"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "mean_std": {
+      "type": "object",
+      "properties": {
+        "mean": { "type": "number" },
+        "std": { "type": "number", "minimum": 0 }
+      },
+      "required": ["mean", "std"],
+      "additionalProperties": false
+    }
+  }
+}

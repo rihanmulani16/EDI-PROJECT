@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/case.schema.json",
+  "title": "ClosedCase",
+  "type": "object",
+  "description": "A closed investigation case, indexed in the FAISS RAG store. False positives are never hidden: the corpus contains 120 confirmed_mule, 80 false_positive and 20 escalated_pending cases by construction.",
+  "properties": {
+    "case_id": { "$ref": "common.schema.json#/$defs/case_id" },
+    "ring_id": { "$ref": "common.schema.json#/$defs/ring_id" },
+    "label": {
+      "type": "string",
+      "enum": ["confirmed_mule", "false_positive", "escalated_pending"]
+    },
+    "outcome_action": {
+      "type": "string",
+      "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"]
+    },
+    "decided_by": { "type": "string", "minLength": 1 },
+    "decided_at": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "reason_text": { "type": "string", "minLength": 10, "maxLength": 2000 },
+    "ring_risk": { "$ref": "common.schema.json#/$defs/ring_risk" },
+    "banks_spanned": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "member_count": { "type": "integer", "minimum": 1 },
+    "total_flow_paise": { "$ref": "common.schema.json#/$defs/paise" },
+    "topology": {
+      "type": "string",
+      "enum": ["chain", "fan_out", "fan_in", "gather_scatter", "scatter_gather", "cycle", "stack", "mixed"]
+    },
+    "shape_summary": {
+      "type": "string",
+      "maxLength": 220,
+      "description": "Short shape descriptor used by the 'Compare shapes' mini-graph."
+    },
+    "top_reason_types": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "string",
+        "enum": [
+          "RAPID_PASS_THROUGH",
+          "AMOUNT_SPLITTING",
+          "NEW_PAYEE_BURST",
+          "FAN_IN_FAN_OUT",
+          "ROUND_AMOUNT",
+          "SHARED_DEVICE_CROSS_BANK",
+          "DORMANT_REACTIVATION",
+          "CASH_OUT_TERMINAL",
+          "RING_TOPOLOGY_MATCH"
+        ]
+      }
+    },
+    "created_at": { "$ref": "common.schema.json#/$defs/iso_utc" }
+  },
+  "required": [
+    "case_id",
+    "ring_id",
+    "label",
+    "outcome_action",
+    "decided_by",
+    "decided_at",
+    "reason_text",
+    "ring_risk",
+    "banks_spanned",
+    "member_count",
+    "total_flow_paise",
+    "topology",
+    "shape_summary",
+    "top_reason_types",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

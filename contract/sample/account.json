@@ -1,0 +1,45 @@
+{
+  "token": "acc_8f2c9b41d7e03a5f6c1b2d3e4f5a6b7c",
+  "bank_id": "A",
+  "perspective_bank": "A",
+  "privacy_redacted": false,
+  "local_risk": 0.83,
+  "global_score": 0.88,
+  "risk_band": "critical",
+  "role": "entry",
+  "ring_ids": ["ring_9f2c41a0b7d3"],
+  "node_features": {
+    "in_degree_log": 0.9,
+    "out_degree_log": 0.69,
+    "total_in_paise_log": 5.68,
+    "total_out_paise_log": 5.68,
+    "flow_through_ratio": 0.999,
+    "median_dwell_sec_norm": 0.12,
+    "velocity_1h_peak": 0.91,
+    "velocity_24h_mean": 0.42,
+    "new_payee_ratio": 1.0,
+    "round_amount_ratio": 0.5,
+    "cross_bank_edge_ratio": 1.0,
+    "cash_out_terminal_flag": 0.0
+  },
+  "shap_attribution": [
+    { "feature": "flow_through_ratio", "value": 0.999, "shap_value": 0.42 },
+    { "feature": "velocity_1h_peak", "value": 0.91, "shap_value": 0.31 },
+    { "feature": "cross_bank_edge_ratio", "value": 1.0, "shap_value": 0.22 },
+    { "feature": "new_payee_ratio", "value": 1.0, "shap_value": 0.14 },
+    { "feature": "round_amount_ratio", "value": 0.5, "shap_value": 0.08 },
+    { "feature": "median_dwell_sec_norm", "value": 0.12, "shap_value": 0.05 },
+    { "feature": "cash_out_terminal_flag", "value": 0.0, "shap_value": -0.02 },
+    { "feature": "velocity_24h_mean", "value": 0.42, "shap_value": 0.03 }
+  ],
+  "total_in_paise": 482500000,
+  "total_out_paise": 482000000,
+  "first_ts": "2026-12-08T18:12:44Z",
+  "last_ts": "2026-12-08T18:24:10Z",
+  "federation_badges": ["cross_bank_counterparties", "shared_device_cross_bank", "psi_linked", "high_velocity"],
+  "counterparties": [
+    "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+    "acc_77aa88bb99cc00dd11ee22ff33aa44bb"
+  ],
+  "privacy_notice": null
+}

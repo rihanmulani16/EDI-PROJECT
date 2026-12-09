@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/risk_components.schema.json",
+  "title": "RiskComponents",
+  "type": "object",
+  "description": "The six parametric ring-risk components, each a number in [0,1]. ring_risk = round(100 * (0.25*pass_through + 0.20*velocity + 0.20*cross_bank_spread + 0.15*amount_concentration + 0.10*device_correlation + 0.10*topology_match)).",
+  "properties": {
+    "pass_through": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Evidence that funds pass through accounts nearly intact (forwarding ratio 0.85-1.05 with short dwell)."
+    },
+    "velocity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Transaction burst intensity relative to baseline windows."
+    },
+    "cross_bank_spread": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Breadth of institutional spread of the ring (banks spanned vs configured bank count)."
+    },
+    "amount_concentration": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Concentration/splitting pattern of amounts (fan-out, round amounts)."
+    },
+    "device_correlation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Cross-bank shared device fingerprint strength (hashed device ids only)."
+    },
+    "topology_match": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Similarity to known mule topologies (chain, fan-out, gather-scatter, cycle)."
+    }
+  },
+  "required": [
+    "pass_through",
+    "velocity",
+    "cross_bank_spread",
+    "amount_concentration",
+    "device_correlation",
+    "topology_match"
+  ],
+  "additionalProperties": false
+}

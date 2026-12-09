@@ -1,0 +1,252 @@
+{
+  "generated_at": "2026-12-09T08:45:00Z",
+  "config": {
+    "num_banks": 4,
+    "num_accounts": 50000,
+    "num_transactions": 350000,
+    "planted_rings": 60,
+    "dirichlet_alpha": 0.5,
+    "fl_rounds": 12,
+    "local_epochs": 2,
+    "seeds": [13, 37, 73],
+    "epsilon_budgets": [1.0, 2.0, 4.0, 8.0, "inf"],
+    "model_family": "private_graphsage"
+  },
+  "three_arm": {
+    "arms": [
+      {
+        "arm": "A_isolated",
+        "aggregation": "none",
+        "privacy_mode": "no_dp",
+        "epsilon": "inf",
+        "ring_recall": {
+          "by_banks_spanned": {
+            "1": { "mean": 0.62, "std": 0.05 },
+            "2": { "mean": 0.31, "std": 0.06 },
+            "3+": { "mean": 0.12, "std": 0.05 }
+          },
+          "overall": { "mean": 0.35, "std": 0.04 }
+        },
+        "ring_precision": { "mean": 0.71, "std": 0.05 },
+        "ring_f1": { "mean": 0.47, "std": 0.04 },
+        "member_purity": { "mean": 0.58, "std": 0.05 },
+        "median_time_to_detect_sec": { "mean": 45200, "std": 6100 },
+        "auroc": { "mean": 0.812, "std": 0.018 }
+      },
+      {
+        "arm": "B_fedavg",
+        "aggregation": "fedavg",
+        "privacy_mode": "no_dp",
+        "epsilon": "inf",
+        "ring_recall": {
+          "by_banks_spanned": {
+            "1": { "mean": 0.71, "std": 0.04 },
+            "2": { "mean": 0.58, "std": 0.05 },
+            "3+": { "mean": 0.41, "std": 0.07 }
+          },
+          "overall": { "mean": 0.57, "std": 0.04 }
+        },
+        "ring_precision": { "mean": 0.66, "std": 0.06 },
+        "ring_f1": { "mean": 0.61, "std": 0.04 },
+        "member_purity": { "mean": 0.62, "std": 0.05 },
+        "median_time_to_detect_sec": { "mean": 21400, "std": 3400 },
+        "auroc": { "mean": 0.867, "std": 0.014 }
+      },
+      {
+        "arm": "C_fraudmesh_robust_dp",
+        "aggregation": "fed_trimmed_avg",
+        "privacy_mode": "two_tier_dp",
+        "epsilon": 4.0,
+        "ring_recall": {
+          "by_banks_spanned": {
+            "1": { "mean": 0.74, "std": 0.03 },
+            "2": { "mean": 0.69, "std": 0.04 },
+            "3+": { "mean": 0.63, "std": 0.05 }
+          },
+          "overall": { "mean": 0.69, "std": 0.03 }
+        },
+        "ring_precision": { "mean": 0.79, "std": 0.04 },
+        "ring_f1": { "mean": 0.73, "std": 0.03 },
+        "member_purity": { "mean": 0.81, "std": 0.03 },
+        "median_time_to_detect_sec": { "mean": 12800, "std": 2100 },
+        "auroc": { "mean": 0.901, "std": 0.011 }
+      }
+    ]
+  },
+  "poisoning": {
+    "compromised_bank": "B",
+    "attacks": [
+      {
+        "attack": "signflip",
+        "curves": [
+          {
+            "aggregation": "fedavg",
+            "by_round": [
+              { "round": 1, "auroc": 0.86, "attack_success_rate": 0.05 },
+              { "round": 4, "auroc": 0.78, "attack_success_rate": 0.22 },
+              { "round": 8, "auroc": 0.66, "attack_success_rate": 0.48 },
+              { "round": 12, "auroc": 0.58, "attack_success_rate": 0.61 }
+            ]
+          },
+          {
+            "aggregation": "fed_trimmed_avg",
+            "by_round": [
+              { "round": 1, "auroc": 0.87, "attack_success_rate": 0.03 },
+              { "round": 4, "auroc": 0.88, "attack_success_rate": 0.02 },
+              { "round": 8, "auroc": 0.89, "attack_success_rate": 0.01 },
+              { "round": 12, "auroc": 0.89, "attack_success_rate": 0.01 }
+            ]
+          },
+          {
+            "aggregation": "krum",
+            "by_round": [
+              { "round": 1, "auroc": 0.86, "attack_success_rate": 0.03 },
+              { "round": 4, "auroc": 0.87, "attack_success_rate": 0.02 },
+              { "round": 8, "auroc": 0.87, "attack_success_rate": 0.02 },
+              { "round": 12, "auroc": 0.88, "attack_success_rate": 0.01 }
+            ]
+          }
+        ]
+      },
+      {
+        "attack": "label_flip",
+        "curves": [
+          {
+            "aggregation": "fedavg",
+            "by_round": [
+              { "round": 1, "auroc": 0.85, "attack_success_rate": 0.06 },
+              { "round": 4, "auroc": 0.8, "attack_success_rate": 0.19 },
+              { "round": 8, "auroc": 0.72, "attack_success_rate": 0.34 },
+              { "round": 12, "auroc": 0.65, "attack_success_rate": 0.44 }
+            ]
+          },
+          {
+            "aggregation": "multi_krum",
+            "by_round": [
+              { "round": 1, "auroc": 0.86, "attack_success_rate": 0.03 },
+              { "round": 4, "auroc": 0.87, "attack_success_rate": 0.02 },
+              { "round": 8, "auroc": 0.88, "attack_success_rate": 0.01 },
+              { "round": 12, "auroc": 0.88, "attack_success_rate": 0.01 }
+            ]
+          }
+        ]
+      },
+      {
+        "attack": "scaled_replacement",
+        "curves": [
+          {
+            "aggregation": "fedavg",
+            "by_round": [
+              { "round": 1, "auroc": 0.84, "attack_success_rate": 0.08 },
+              { "round": 4, "auroc": 0.74, "attack_success_rate": 0.28 },
+              { "round": 8, "auroc": 0.63, "attack_success_rate": 0.52 },
+              { "round": 12, "auroc": 0.55, "attack_success_rate": 0.66 }
+            ]
+          },
+          {
+            "aggregation": "fed_trimmed_avg",
+            "by_round": [
+              { "round": 1, "auroc": 0.86, "attack_success_rate": 0.03 },
+              { "round": 4, "auroc": 0.87, "attack_success_rate": 0.02 },
+              { "round": 8, "auroc": 0.88, "attack_success_rate": 0.01 },
+              { "round": 12, "auroc": 0.88, "attack_success_rate": 0.01 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "privacy_tradeoff": [
+    {
+      "epsilon": 1.0,
+      "delta": 0.00001,
+      "auroc": { "mean": 0.842, "std": 0.016 },
+      "ring_recall_overall": { "mean": 0.58, "std": 0.04 },
+      "head_grad_norm_clip": 1.0,
+      "encoder_clip_norm": 1.5
+    },
+    {
+      "epsilon": 2.0,
+      "delta": 0.00001,
+      "auroc": { "mean": 0.871, "std": 0.013 },
+      "ring_recall_overall": { "mean": 0.63, "std": 0.03 },
+      "head_grad_norm_clip": 1.0,
+      "encoder_clip_norm": 1.5
+    },
+    {
+      "epsilon": 4.0,
+      "delta": 0.00001,
+      "auroc": { "mean": 0.901, "std": 0.011 },
+      "ring_recall_overall": { "mean": 0.69, "std": 0.03 },
+      "head_grad_norm_clip": 1.0,
+      "encoder_clip_norm": 1.5
+    },
+    {
+      "epsilon": 8.0,
+      "delta": 0.00001,
+      "auroc": { "mean": 0.912, "std": 0.01 },
+      "ring_recall_overall": { "mean": 0.71, "std": 0.03 },
+      "head_grad_norm_clip": 1.0,
+      "encoder_clip_norm": 1.5
+    },
+    {
+      "epsilon": "inf",
+      "delta": 0.00001,
+      "auroc": { "mean": 0.918, "std": 0.009 },
+      "ring_recall_overall": { "mean": 0.72, "std": 0.02 },
+      "head_grad_norm_clip": 1.0,
+      "encoder_clip_norm": 1.5
+    }
+  ],
+  "discovery_quality": {
+    "ring_precision": 0.79,
+    "ring_recall": 0.69,
+    "ring_f1": 0.73,
+    "member_purity": 0.81,
+    "median_time_to_detect_sec": 12800,
+    "louvain_ablation": {
+      "ring_precision": 0.52,
+      "ring_recall": 0.58,
+      "ring_f1": 0.55,
+      "member_purity": 0.54
+    }
+  },
+  "per_bank_uplift": [
+    {
+      "bank_id": "A",
+      "bank_name": "SBI",
+      "accounts": 14200,
+      "fraud_rate": 0.0062,
+      "isolated_auroc": { "mean": 0.82, "std": 0.02 },
+      "federated_auroc": { "mean": 0.9, "std": 0.01 },
+      "uplift": { "mean": 0.08, "std": 0.01 }
+    },
+    {
+      "bank_id": "B",
+      "bank_name": "HDFC",
+      "accounts": 13100,
+      "fraud_rate": 0.0088,
+      "isolated_auroc": { "mean": 0.83, "std": 0.02 },
+      "federated_auroc": { "mean": 0.91, "std": 0.01 },
+      "uplift": { "mean": 0.08, "std": 0.01 }
+    },
+    {
+      "bank_id": "C",
+      "bank_name": "ICICI",
+      "accounts": 12400,
+      "fraud_rate": 0.0029,
+      "isolated_auroc": { "mean": 0.79, "std": 0.02 },
+      "federated_auroc": { "mean": 0.89, "std": 0.01 },
+      "uplift": { "mean": 0.1, "std": 0.02 }
+    },
+    {
+      "bank_id": "D",
+      "bank_name": "PNB",
+      "accounts": 10300,
+      "fraud_rate": 0.0051,
+      "isolated_auroc": { "mean": 0.8, "std": 0.02 },
+      "federated_auroc": { "mean": 0.9, "std": 0.01 },
+      "uplift": { "mean": 0.1, "std": 0.02 }
+    }
+  ]
+}

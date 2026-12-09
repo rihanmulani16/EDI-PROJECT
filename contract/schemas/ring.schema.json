@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/ring.schema.json",
+  "title": "RiskRing",
+  "type": "object",
+  "description": "A ranked cross-institution mule-ring candidate. Rings are the unit of triage in the FraudMesh console.",
+  "properties": {
+    "ring_id": { "$ref": "common.schema.json#/$defs/ring_id" },
+    "rank": { "type": "integer", "minimum": 1 },
+    "ring_risk": { "$ref": "common.schema.json#/$defs/ring_risk" },
+    "risk_band": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "risk_components": { "$ref": "risk_components.schema.json" },
+    "banks_spanned": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Number of distinct institutions involved."
+    },
+    "bank_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": { "type": "string", "pattern": "^[A-F]$" },
+      "uniqueItems": true
+    },
+    "member_count": { "type": "integer", "minimum": 3 },
+    "edge_count": { "type": "integer", "minimum": 2 },
+    "total_flow_paise": { "$ref": "common.schema.json#/$defs/paise" },
+    "first_ts": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "last_ts": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "duration_sec": { "type": "integer", "minimum": 0 },
+    "status": {
+      "type": "string",
+      "enum": ["open", "in_review", "confirmed_mule", "false_positive", "escalated_pending"]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 220,
+      "description": "One-line Newsreader summary for the queue."
+    },
+    "recommended_action": {
+      "type": "string",
+      "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"],
+      "description": "Model recommendation only. Human-in-the-loop decides; the platform never auto-blocks."
+    },
+    "is_cross_institution": { "type": "boolean" },
+    "topology": {
+      "type": "string",
+      "enum": ["chain", "fan_out", "fan_in", "gather_scatter", "scatter_gather", "cycle", "stack", "mixed"]
+    },
+    "created_at": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "updated_at": { "$ref": "common.schema.json#/$defs/iso_utc" }
+  },
+  "required": [
+    "ring_id",
+    "rank",
+    "ring_risk",
+    "risk_band",
+    "risk_components",
+    "banks_spanned",
+    "bank_ids",
+    "member_count",
+    "edge_count",
+    "total_flow_paise",
+    "first_ts",
+    "last_ts",
+    "duration_sec",
+    "status",
+    "summary",
+    "recommended_action",
+    "is_cross_institution",
+    "topology",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false
+}

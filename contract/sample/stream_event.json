@@ -1,0 +1,7 @@
+{
+  "type": "ring_created",
+  "ts_iso": "2026-12-09T10:15:00Z",
+  "ring_id": "ring_9f2c41a0b7d3",
+  "ring": null,
+  "message": "New ring ring_9f2c41a0b7d3 ranked 1 (risk 87)."
+}

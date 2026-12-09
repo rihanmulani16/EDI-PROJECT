@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/reason.schema.json",
+  "title": "Reason",
+  "type": "object",
+  "description": "One explainability reason in the fixed 9-value taxonomy, backed by citation-addressable evidence items.",
+  "properties": {
+    "reason_id": { "$ref": "common.schema.json#/$defs/reason_id" },
+    "reason_type": {
+      "type": "string",
+      "enum": [
+        "RAPID_PASS_THROUGH",
+        "AMOUNT_SPLITTING",
+        "NEW_PAYEE_BURST",
+        "FAN_IN_FAN_OUT",
+        "ROUND_AMOUNT",
+        "SHARED_DEVICE_CROSS_BANK",
+        "DORMANT_REACTIVATION",
+        "CASH_OUT_TERMINAL",
+        "RING_TOPOLOGY_MATCH"
+      ]
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Normalized attribution weight (GNNExplainer/SHAP fused)."
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "evidence.schema.json" }
+    }
+  },
+  "required": ["reason_id", "reason_type", "weight", "headline", "evidence"],
+  "additionalProperties": false
+}

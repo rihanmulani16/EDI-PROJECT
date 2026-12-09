@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/health.schema.json",
+  "title": "HealthStatus",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["ok", "degraded"]
+    },
+    "version": {
+      "type": "string",
+      "description": "FraudMesh platform version (contract v1.0.0)."
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "database": {
+      "type": "string",
+      "enum": ["sqlite", "postgresql"]
+    },
+    "rings_loaded": { "type": "integer", "minimum": 0 },
+    "cases_indexed": { "type": "integer", "minimum": 0 },
+    "demo_read_only": { "type": "boolean" },
+    "generated_at": { "$ref": "common.schema.json#/$defs/iso_utc" }
+  },
+  "required": [
+    "status",
+    "version",
+    "contract_version",
+    "database",
+    "rings_loaded",
+    "cases_indexed",
+    "demo_read_only",
+    "generated_at"
+  ],
+  "additionalProperties": false
+}

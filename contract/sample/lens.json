@@ -1,0 +1,109 @@
+{
+  "ring_id": "ring_9f2c41a0b7d3",
+  "perspective_bank": "B",
+  "view": "bank",
+  "nodes": [
+    {
+      "token": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "bank_id": "B",
+      "role": "relay",
+      "local_risk": 0.79,
+      "global_score": 0.84,
+      "total_in_paise": 240000000,
+      "total_out_paise": 239500000,
+      "median_dwell_sec": 540,
+      "first_ts": "2026-12-08T18:24:10Z",
+      "last_ts": "2026-12-08T18:33:41Z",
+      "in_degree": 1,
+      "out_degree": 2,
+      "hashed_device_id": "dev_3fa9c2d17b8e4560"
+    },
+    {
+      "token": "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "bank_id": "B",
+      "role": "branch",
+      "local_risk": 0.66,
+      "global_score": 0.72,
+      "total_in_paise": 239500000,
+      "total_out_paise": 238900000,
+      "median_dwell_sec": 615,
+      "first_ts": "2026-12-08T18:33:41Z",
+      "last_ts": "2026-12-08T18:39:12Z",
+      "in_degree": 1,
+      "out_degree": 1,
+      "hashed_device_id": null
+    },
+    {
+      "stub_id": "ext_31c0ffee9a2b",
+      "bank_id": "A",
+      "privacy_redacted": true,
+      "local_risk": 0.88
+    },
+    {
+      "stub_id": "ext_72bb11cc44dd",
+      "bank_id": "C",
+      "privacy_redacted": true,
+      "local_risk": 0.77
+    },
+    {
+      "stub_id": "ext_53aa99ee22ff",
+      "bank_id": "A",
+      "privacy_redacted": true,
+      "local_risk": 0.9
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edg_0a1b2c3d4e5f",
+      "tx_id": "tx_1122334455aa",
+      "token_u": "ext_31c0ffee9a2b",
+      "token_v": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "bank_u": "A",
+      "bank_v": "B",
+      "amount_paise": 240000000,
+      "ts_epoch": 1765218250,
+      "ts_iso": "2026-12-08T18:24:10Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.998,
+      "dwell_sec": 686
+    },
+    {
+      "edge_id": "edg_2a3b4c5d6e7f",
+      "tx_id": "tx_3344556677cc",
+      "token_u": "acc_1a2b3c4d5e6f70819203a4b5c6d7e8f9",
+      "token_v": "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "bank_u": "B",
+      "bank_v": "B",
+      "amount_paise": 239500000,
+      "ts_epoch": 1765218821,
+      "ts_iso": "2026-12-08T18:33:41Z",
+      "channel": "TRANSFER",
+      "is_cross_bank": false,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.998,
+      "dwell_sec": 571
+    },
+    {
+      "edge_id": "edg_4a5b6c7d8e9f",
+      "tx_id": "tx_5566778899ee",
+      "token_u": "acc_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "token_v": "ext_53aa99ee22ff",
+      "bank_u": "B",
+      "bank_v": "A",
+      "amount_paise": 238900000,
+      "ts_epoch": 1765219152,
+      "ts_iso": "2026-12-08T18:39:12Z",
+      "channel": "P2P",
+      "is_cross_bank": true,
+      "is_suspicious": true,
+      "forwarding_ratio": 0.998,
+      "dwell_sec": 331
+    }
+  ],
+  "fragmented_components_count": 2,
+  "privacy_redacted": true,
+  "banner": "Bank lens: 3 of 5 ring accounts are held at other institutions and appear as redacted stubs. External-to-external edges are hidden, splitting the ring into 2 visible fragments.",
+  "hidden_edge_count": 3
+}

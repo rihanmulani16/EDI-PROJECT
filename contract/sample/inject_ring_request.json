@@ -1,0 +1,8 @@
+{
+  "topology": "chain",
+  "banks_spanned": 3,
+  "member_count": 5,
+  "total_flow_paise": 250000000,
+  "dwell_sec": 420,
+  "ring_risk_target": 82
+}

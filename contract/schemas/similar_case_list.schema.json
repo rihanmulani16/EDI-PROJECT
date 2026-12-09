@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/similar_case_list.schema.json",
+  "title": "SimilarCaseList",
+  "type": "object",
+  "properties": {
+    "ring_id": { "$ref": "common.schema.json#/$defs/ring_id" },
+    "results": {
+      "type": "array",
+      "items": { "$ref": "similar_case.schema.json" }
+    }
+  },
+  "required": ["ring_id", "results"],
+  "additionalProperties": false
+}

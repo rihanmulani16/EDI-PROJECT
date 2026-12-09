@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/ring_detail.schema.json",
+  "title": "RingDetail",
+  "type": "object",
+  "description": "Full federation-view detail of one ring: members, edges, transactions, top reasons and grounded narrative.",
+  "properties": {
+    "ring": { "$ref": "ring.schema.json" },
+    "members": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "ring_member.schema.json" }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "ring_edge.schema.json" }
+    },
+    "transactions": {
+      "type": "array",
+      "items": { "$ref": "transaction.schema.json" }
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 9,
+      "items": { "$ref": "reason.schema.json" },
+      "description": "Top reasons ranked by weight (max 5 surfaced by default in the UI, up to 9 stored)."
+    },
+    "narrative": { "$ref": "narrative.schema.json" },
+    "decision_history": {
+      "type": "array",
+      "items": { "$ref": "decision.schema.json" }
+    }
+  },
+  "required": ["ring", "members", "edges", "transactions", "reasons", "narrative", "decision_history"],
+  "additionalProperties": false
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/decision.schema.json",
+  "title": "Decision",
+  "type": "object",
+  "description": "Human analyst decision. Stored in a strictly append-only table (DB triggers reject UPDATE/DELETE). New decisions supersede earlier ones via supersedes_decision_id.",
+  "properties": {
+    "decision_id": { "$ref": "common.schema.json#/$defs/decision_id" },
+    "ring_id": { "$ref": "common.schema.json#/$defs/ring_id" },
+    "action": {
+      "type": "string",
+      "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 2000,
+      "description": "Mandatory human rationale, at least 10 characters."
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Analyst identifier supplied with the request (X-FraudMesh-Actor)."
+    },
+    "actor_role": {
+      "type": "string",
+      "enum": ["analyst", "lead", "evaluator"]
+    },
+    "model_recommendation": {
+      "type": "string",
+      "enum": ["freeze_account", "escalate_to_team", "dismiss_alert"]
+    },
+    "supersedes_decision_id": {
+      "oneOf": [
+        { "$ref": "common.schema.json#/$defs/decision_id" },
+        { "type": "null" }
+      ]
+    },
+    "created_at": { "$ref": "common.schema.json#/$defs/iso_utc" },
+    "immutable": {
+      "type": "boolean",
+      "const": true,
+      "description": "Always true; the audit table blocks UPDATE and DELETE at the database level."
+    }
+  },
+  "required": [
+    "decision_id",
+    "ring_id",
+    "action",
+    "reason",
+    "actor_id",
+    "actor_role",
+    "model_recommendation",
+    "supersedes_decision_id",
+    "created_at",
+    "immutable"
+  ],
+  "additionalProperties": false
+}
